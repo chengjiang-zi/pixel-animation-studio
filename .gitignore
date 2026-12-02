@@ -1,0 +1,26 @@
+# Local secrets and configuration
+.env
+.env.*
+!.env.example
+**/application-local.yml
+**/application-local.yaml
+**/application-local.properties
+*.pem
+*.key
+# Build and tooling
+**/target/
+**/node_modules/
+**/dist/
+**/coverage/
+**/.idea/
+**/.vscode/
+*.iml
+**/__pycache__/
+**/.venv/
+# User-uploaded and generated assets
+/backend/uploads/
+/backend/storage/
+/backend/logs/
+*.log
+.DS_Store
+Thumbs.db
