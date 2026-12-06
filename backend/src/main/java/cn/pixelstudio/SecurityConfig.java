@@ -30,6 +30,7 @@ public class SecurityConfig {
     @Bean SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(a -> a
             .requestMatchers("/api/health","/api/csrf","/api/register","/api/login").permitAll()
+            .requestMatchers("/api/admin/**").hasAuthority("RBAC_ADMIN")
             .requestMatchers(org.springframework.http.HttpMethod.GET,"/api/projects/**").hasAuthority("PROJECT_READ")
             .requestMatchers("/api/projects/**").hasAuthority("PROJECT_WRITE")
             .anyRequest().authenticated())

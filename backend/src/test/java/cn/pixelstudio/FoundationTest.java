@@ -18,6 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class FoundationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
     private void register(String name) throws Exception {
         mvc.perform(post("/api/register").with(csrf()).contentType("application/json")
             .content(json.writeValueAsString(java.util.Map.of("username",name,"password","test1234")))).andExpect(status().isCreated());
@@ -77,6 +79,37 @@ class FoundationTest {
         mvc.perform(delete(route+"/"+aid).session(other).with(csrf())).andExpect(status().isNotFound());
         mvc.perform(delete(route+"/"+aid).session(owner).with(csrf())).andExpect(status().isNoContent());
         mvc.perform(delete("/api/projects/"+pid).session(owner).with(csrf())).andExpect(status().isNoContent());
+    }
+    @Test void ordinaryUserCannotManageRoles() throws Exception {
+        register("ordinaryrbac");
+        mvc.perform(get("/api/admin/roles").session(login("ordinaryrbac"))).andExpect(status().isForbidden());
+    }
+    @Test void adminPermissionsReflectAfterRelogin() throws Exception {
+        jdbc.update("INSERT INTO users(username,password_hash) VALUES (?,?)","admintest",encoder.encode("test1234"));
+        jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT u.id,r.id FROM users u CROSS JOIN roles r WHERE u.username='admintest' AND r.code='ADMIN'");
+        register("rbactarget");
+        var admin=login("admintest");
+        mvc.perform(get("/api/admin/users").session(admin)).andExpect(status().isOk());
+        mvc.perform(post("/api/admin/roles").session(admin).with(csrf()).contentType("application/json")
+            .content("{\"code\":\"LIMITED\",\"name\":\"Limited\"}")).andExpect(status().isCreated());
+        Long rid=jdbc.queryForObject("SELECT id FROM roles WHERE code='LIMITED'",Long.class);
+        Long uid=jdbc.queryForObject("SELECT id FROM users WHERE username='rbactarget'",Long.class);
+        Long permission=jdbc.queryForObject("SELECT id FROM permissions WHERE code='PROJECT_READ'",Long.class);
+        mvc.perform(put("/api/admin/roles/"+rid+"/permissions").session(admin).with(csrf()).contentType("application/json")
+            .content("{\"ids\":["+permission+"]}")).andExpect(status().isNoContent());
+        mvc.perform(put("/api/admin/users/"+uid+"/roles").session(admin).with(csrf()).contentType("application/json")
+            .content("{\"ids\":["+rid+"]}")).andExpect(status().isNoContent());
+        var target=login("rbactarget");
+        mvc.perform(get("/api/projects").session(target)).andExpect(status().isOk());
+        mvc.perform(post("/api/projects").session(target).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Denied\",\"description\":\"\"}")).andExpect(status().isForbidden());
+        mvc.perform(put("/api/admin/roles/"+rid+"/permissions").session(admin).with(csrf()).contentType("application/json")
+            .content("{\"ids\":[]}")).andExpect(status().isNoContent());
+        mvc.perform(post("/api/logout").session(target).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(get("/api/projects").session(login("rbactarget"))).andExpect(status().isForbidden());
+        mvc.perform(put("/api/admin/users/"+uid+"/enabled").session(admin).with(csrf()).contentType("application/json")
+            .content("{\"enabled\":false}")).andExpect(status().isNoContent());
+        mvc.perform(post("/api/login").with(csrf()).param("username","rbactarget").param("password","test1234")).andExpect(status().isUnauthorized());
     }
 }
 
