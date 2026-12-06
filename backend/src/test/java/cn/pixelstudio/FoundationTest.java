@@ -111,5 +111,25 @@ class FoundationTest {
             .content("{\"enabled\":false}")).andExpect(status().isNoContent());
         mvc.perform(post("/api/login").with(csrf()).param("username","rbactarget").param("password","test1234")).andExpect(status().isUnauthorized());
     }
+    @Test void adminUserLifecycle() throws Exception {
+        jdbc.update("INSERT INTO users(username,password_hash) VALUES (?,?)","lifeadmin",encoder.encode("test1234"));
+        jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT u.id,r.id FROM users u CROSS JOIN roles r WHERE u.username='lifeadmin' AND r.code='ADMIN'");
+        var admin=login("lifeadmin");
+        mvc.perform(post("/api/admin/users").session(admin).with(csrf()).contentType("application/json")
+            .content("{\"username\":\"manageduser\",\"password\":\"test1234\"}")).andExpect(status().isCreated());
+        long uid=jdbc.queryForObject("SELECT id FROM users WHERE username='manageduser'",Long.class);
+        var old=login("manageduser");
+        mvc.perform(put("/api/admin/users/"+uid+"/enabled").session(admin).with(csrf()).contentType("application/json")
+            .content("{\"enabled\":false}")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/me").session(old)).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/admin/users/"+uid+"/enabled").session(admin).with(csrf()).contentType("application/json")
+            .content("{\"enabled\":true}")).andExpect(status().isNoContent());
+        mvc.perform(put("/api/admin/users/"+uid+"/password").session(admin).with(csrf()).contentType("application/json")
+            .content("{\"password\":\"changed1234\"}")).andExpect(status().isNoContent());
+        mvc.perform(post("/api/login").with(csrf()).param("username","manageduser").param("password","test1234")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/login").with(csrf()).param("username","manageduser").param("password","changed1234")).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/users/"+uid).session(admin).with(csrf())).andExpect(status().isNoContent());
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id=?",Integer.class,uid));
+    }
 }
 

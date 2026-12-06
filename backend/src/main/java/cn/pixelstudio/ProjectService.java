@@ -5,7 +5,6 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
-import java.sql.Statement;
 import java.util.List;
 
 @Service
@@ -15,10 +14,11 @@ public class ProjectService {
     public record Project(long id,String name,String description) {}
     private Long owner(String username) { return jdbc.queryForObject("SELECT id FROM users WHERE username=?",Long.class,username); }
     public List<Project> list(String username) { return jdbc.query("SELECT id,name,description FROM projects WHERE owner_id=? ORDER BY id DESC",(r,n)->new Project(r.getLong(1),r.getString(2),r.getString(3)),owner(username)); }
+    @org.springframework.transaction.annotation.Transactional
     public Project create(String username,String name,String description) {
         long id=owner(username);
         var keys=new GeneratedKeyHolder();
-        jdbc.update(c->{var s=c.prepareStatement("INSERT INTO projects(owner_id,name,description) VALUES (?,?,?)",Statement.RETURN_GENERATED_KEYS);s.setLong(1,id);s.setString(2,name);s.setString(3,description);return s;},keys);
+        jdbc.update(c->{var s=c.prepareStatement("INSERT INTO projects(owner_id,name,description) VALUES (?,?,?)",new String[]{"id"});s.setLong(1,id);s.setString(2,name);s.setString(3,description);return s;},keys);
         return new Project(keys.getKey().longValue(),name,description);
     }
     public Project get(String username,long id) {

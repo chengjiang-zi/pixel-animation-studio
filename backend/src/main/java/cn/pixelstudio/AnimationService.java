@@ -8,7 +8,6 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import java.sql.Statement;
 import java.util.List;
 
 @Service
@@ -31,7 +30,7 @@ public class AnimationService {
     public Animation create(String user,long projectId,String name,int frameCount,int fps) {
         projects.get(user,projectId);
         var keys=new GeneratedKeyHolder();
-        jdbc.update(c->{var s=c.prepareStatement("INSERT INTO animations(project_id,name,frame_count,fps) VALUES (?,?,?,?)",Statement.RETURN_GENERATED_KEYS);s.setLong(1,projectId);s.setString(2,name);s.setInt(3,frameCount);s.setInt(4,fps);return s;},keys);
+        jdbc.update(c->{var s=c.prepareStatement("INSERT INTO animations(project_id,name,frame_count,fps) VALUES (?,?,?,?)",new String[]{"id"});s.setLong(1,projectId);s.setString(2,name);s.setInt(3,frameCount);s.setInt(4,fps);return s;},keys);
         return get(user,projectId,keys.getKey().longValue());
     }
     @Transactional
