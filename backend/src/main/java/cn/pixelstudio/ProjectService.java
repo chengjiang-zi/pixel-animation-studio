@@ -1,5 +1,6 @@
 package cn.pixelstudio;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -28,6 +29,10 @@ public class ProjectService {
         return new Project(id,name,description);
     }
     public void delete(String username,long id) {
-        if(jdbc.update("DELETE FROM projects WHERE id=? AND owner_id=?",id,owner(username))==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        try {
+            if(jdbc.update("DELETE FROM projects WHERE id=? AND owner_id=?",id,owner(username))==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        } catch(DataIntegrityViolationException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Delete animations before deleting the project");
+        }
     }
 }

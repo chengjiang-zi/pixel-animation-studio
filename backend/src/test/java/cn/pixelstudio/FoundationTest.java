@@ -59,4 +59,24 @@ class FoundationTest {
         assertTrue(session.isInvalid());
         mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
     }
+    @Test void animationCrudAndOwnerIsolation() throws Exception {
+        register("animationowner"); register("animationother");
+        var owner=login("animationowner"); var other=login("animationother");
+        var project=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Sprite project\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
+        long pid=json.readTree(project.getResponse().getContentAsString()).get("id").asLong();
+        String route="/api/projects/"+pid+"/animations";
+        var animation=mvc.perform(post(route).session(owner).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Idle\",\"frameCount\":8,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
+        long aid=json.readTree(animation.getResponse().getContentAsString()).get("id").asLong();
+        mvc.perform(get(route).session(owner)).andExpect(status().isOk()).andExpect(jsonPath("$[0].frameCount").value(8));
+        mvc.perform(get(route+"/"+aid).session(other)).andExpect(status().isNotFound());
+        mvc.perform(put(route+"/"+aid).session(owner).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Run\",\"frameCount\":10,\"fps\":20}")).andExpect(status().isOk()).andExpect(jsonPath("$.fps").value(20));
+        mvc.perform(delete("/api/projects/"+pid).session(owner).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(delete(route+"/"+aid).session(other).with(csrf())).andExpect(status().isNotFound());
+        mvc.perform(delete(route+"/"+aid).session(owner).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/projects/"+pid).session(owner).with(csrf())).andExpect(status().isNoContent());
+    }
 }
+
