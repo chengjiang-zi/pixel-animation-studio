@@ -131,5 +131,70 @@ class FoundationTest {
         mvc.perform(delete("/api/admin/users/"+uid).session(admin).with(csrf())).andExpect(status().isNoContent());
         assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id=?",Integer.class,uid));
     }
+
+    private MockHttpSession admin(String name) throws Exception {
+        jdbc.update("INSERT INTO users(username,password_hash) VALUES (?,?)",name,encoder.encode("test1234"));
+        jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT u.id,r.id FROM users u CROSS JOIN roles r WHERE u.username=? AND r.code='ADMIN'",name);
+        return login(name);
+    }
+    @Test void registrationRejectsWeakPassword() throws Exception {
+        mvc.perform(post("/api/register").with(csrf()).contentType("application/json").content("{\"username\":\"weakpass\",\"password\":\"abcdef\"}")).andExpect(status().isBadRequest());
+    }
+    @Test void registrationRejectsInvalidUsername() throws Exception {
+        mvc.perform(post("/api/register").with(csrf()).contentType("application/json").content("{\"username\":\"a b\",\"password\":\"test1234\"}")).andExpect(status().isBadRequest());
+    }
+    @Test void passwordStoredAsHash() throws Exception {
+        register("hashuser");
+        String hash=jdbc.queryForObject("SELECT password_hash FROM users WHERE username='hashuser'",String.class);
+        assertNotEquals("test1234",hash); assertTrue(encoder.matches("test1234",hash));
+    }
+    @Test void wrongPasswordRejected() throws Exception {
+        register("wrongpassuser");
+        mvc.perform(post("/api/login").with(csrf()).param("username","wrongpassuser").param("password","wrong1234")).andExpect(status().isUnauthorized());
+    }
+    @Test void currentUserHasCreatorAuthorities() throws Exception {
+        register("authorityuser");
+        mvc.perform(get("/api/me").session(login("authorityuser"))).andExpect(status().isOk())
+            .andExpect(jsonPath("$.authorities",org.hamcrest.Matchers.hasItems("ROLE_CREATOR","PROJECT_READ","PROJECT_WRITE")));
+    }
+    @Test void invalidProjectNameRejected() throws Exception {
+        register("invalidproject");
+        mvc.perform(post("/api/projects").session(login("invalidproject")).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"\",\"description\":\"test\"}")).andExpect(status().isBadRequest());
+    }
+    @Test void missingProjectRejected() throws Exception {
+        register("missingproject");
+        mvc.perform(get("/api/projects/999999").session(login("missingproject"))).andExpect(status().isNotFound());
+    }
+    @Test void roleCrud() throws Exception {
+        var admin=admin("rolecrudadmin");
+        mvc.perform(post("/api/admin/roles").session(admin).with(csrf()).contentType("application/json")
+            .content("{\"code\":\"TEST_ROLE\",\"name\":\"Test\"}")).andExpect(status().isCreated());
+        long id=jdbc.queryForObject("SELECT id FROM roles WHERE code='TEST_ROLE'",Long.class);
+        mvc.perform(put("/api/admin/roles/"+id).session(admin).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Renamed\"}")).andExpect(status().isNoContent());
+        assertEquals("Renamed",jdbc.queryForObject("SELECT name FROM roles WHERE id=?",String.class,id));
+        mvc.perform(delete("/api/admin/roles/"+id).session(admin).with(csrf())).andExpect(status().isNoContent());
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM roles WHERE id=?",Integer.class,id));
+    }
+    @Test void builtInAdminRoleProtected() throws Exception {
+        var admin=admin("protectedadmin");
+        long id=jdbc.queryForObject("SELECT id FROM roles WHERE code='ADMIN'",Long.class);
+        mvc.perform(delete("/api/admin/roles/"+id).session(admin).with(csrf())).andExpect(status().isConflict());
+    }
+    @Test void unknownPermissionRejected() throws Exception {
+        var admin=admin("permissionadmin");
+        long id=jdbc.queryForObject("SELECT id FROM roles WHERE code='REVIEWER'",Long.class);
+        mvc.perform(put("/api/admin/roles/"+id+"/permissions").session(admin).with(csrf()).contentType("application/json")
+            .content("{\"ids\":[999999]}")).andExpect(status().isBadRequest());
+    }
+    @Test void assignedRoleCannotBeDeleted() throws Exception {
+        var admin=admin("assignedadmin");
+        register("assigneduser");
+        jdbc.update("INSERT INTO roles(code,name) VALUES ('ASSIGNED_TEST','Assigned')");
+        long id=jdbc.queryForObject("SELECT id FROM roles WHERE code='ASSIGNED_TEST'",Long.class);
+        jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT id,? FROM users WHERE username='assigneduser'",id);
+        mvc.perform(delete("/api/admin/roles/"+id).session(admin).with(csrf())).andExpect(status().isConflict());
+    }
 }
 

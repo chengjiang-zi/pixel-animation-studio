@@ -5,3 +5,9 @@
 - 真实 HTTP 冒烟第一次发现数据库返回 id 和 created_at 两个生成键导致 500；修复为只返回 id 后重新编译、启动，两次 HTTP 冒烟均通过，覆盖注册登录退出、项目/动画创建查询修改删除、所有权校验、管理员访问、用户管理、停用会话、约束删除。结果不等同于 Maven 测试套件或 MySQL 验收。
 - 后续必须完成 Maven verify、至少 20 项后端真实测试、Service 行覆盖率 ≥60%，及实际 MySQL 和完整浏览器联调。
 - 运行 tools/http-smoke.py 前，启动全新的本地测试数据库和专用测试管理员，设置 PIXEL_ADMIN_USERNAME、PIXEL_ADMIN_PASSWORD；默认访问 127.0.0.1:18081。脚本会创建测试用户、项目等，只能用于一次性测试库。
+
+## 12:00 测试里程碑
+- 新增 11 个独立断言测试，合计 20 个 Spring Boot MockMvc/JUnit 测试；实际运行 20/20 通过。
+- JaCoCo 0.8.13 实测 Service LINE：ProjectService 14/14，AnimationService 17/21，RbacService 54/59，总计 85/94（90.43%）。
+- 使用 JUnit Platform Console 1.12.2 与 ECJ 3.41.0，而非 Maven；Maven verify 的 JaCoCo 60% 门槛已配置，但 Maven 生命周期尚未验证。MySQL 实库、审核和生成任务仍待完成。
+- 测试依赖为 Spring Test 6.2.7、Spring Boot Test 与 Test Autoconfigure 3.5.0、Spring Security Test 6.5.0、Hamcrest 3.0、JsonPath 2.9.0、json-smart/accessors-smart 2.5.2、ASM 9.7.1、Mockito 5.17.0、Byte Buddy/Agent 1.17.5、Objenesis 3.3、JUnit Platform Console Standalone 1.12.2、JaCoCo agent/CLI 0.8.13，均来自 Maven Central。备用命令 `bash tools/direct-test.sh` 使用本地已缓存的依赖；正常环境首选 `cd backend && mvn verify`。

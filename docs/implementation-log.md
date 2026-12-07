@@ -10,3 +10,5 @@
 - 2026-12-07 07:00 定时增量：管理员用户创建、密码重置、删除、角色和权限管理界面；登录会话绑定账户 ID，停用/删除账户请求自动失效；新增用户生命周期集成测试源码。Vue 构建通过。
 
   - 从 Maven Central 下载 Spring Boot BOM 对应运行依赖，使用 Eclipse ECJ Java 21 编译成功。启动真实 Spring Boot/Tomcat+H2 服务并通过 tools/http-smoke.py；修复 H2 返回多个生成键导致创建项目500的问题。Maven 生命周期、MockMvc 测试与 JaCoCo 仍待验证。
+
+- 2026-12-07 12:00（北京时间）：AI 辅助扩展 11 个 MockMvc 测试，运行全部 20 项；使用官方 JaCoCo 实测服务行覆盖率 90.43%。新增 Maven verify 门槛和备用测试脚本。Maven/MySQL 实际验收仍待完成。
