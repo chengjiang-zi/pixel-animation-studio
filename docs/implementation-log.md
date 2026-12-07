@@ -12,3 +12,5 @@
   - 从 Maven Central 下载 Spring Boot BOM 对应运行依赖，使用 Eclipse ECJ Java 21 编译成功。启动真实 Spring Boot/Tomcat+H2 服务并通过 tools/http-smoke.py；修复 H2 返回多个生成键导致创建项目500的问题。Maven 生命周期、MockMvc 测试与 JaCoCo 仍待验证。
 
 - 2026-12-07 12:00（北京时间）：AI 辅助扩展 11 个 MockMvc 测试，运行全部 20 项；使用官方 JaCoCo 实测服务行覆盖率 90.43%。新增 Maven verify 门槛和备用测试脚本。Maven/MySQL 实际验收仍待完成。
+
+- 2026-12-07 17:00（北京时间）：AI 辅助实现动画审核与版本链、审核工作台及两条状态流转测试，H2 22/22 测试、Service 行覆盖率93.39%、Vue 构建通过。

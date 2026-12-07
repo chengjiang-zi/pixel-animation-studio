@@ -11,3 +11,6 @@
 - JaCoCo 0.8.13 实测 Service LINE：ProjectService 14/14，AnimationService 17/21，RbacService 54/59，总计 85/94（90.43%）。
 - 使用 JUnit Platform Console 1.12.2 与 ECJ 3.41.0，而非 Maven；Maven verify 的 JaCoCo 60% 门槛已配置，但 Maven 生命周期尚未验证。MySQL 实库、审核和生成任务仍待完成。
 - 测试依赖为 Spring Test 6.2.7、Spring Boot Test 与 Test Autoconfigure 3.5.0、Spring Security Test 6.5.0、Hamcrest 3.0、JsonPath 2.9.0、json-smart/accessors-smart 2.5.2、ASM 9.7.1、Mockito 5.17.0、Byte Buddy/Agent 1.17.5、Objenesis 3.3、JUnit Platform Console Standalone 1.12.2、JaCoCo agent/CLI 0.8.13，均来自 Maven Central。备用命令 `bash tools/direct-test.sh` 使用本地已缓存的依赖；正常环境首选 `cd backend && mvn verify`。
+
+## 17:00 审核版本里程碑
+实际执行备用脚本，22/22 MockMvc 测试通过；Service LINE 113/121（93.39%）。Vue build 成功。新增审核员列表、分配、审核队列、通过/驳回、版本链及旧版本保护验证。仍为 H2，真实 MySQL、Maven 生命周期及浏览器联调未验证。

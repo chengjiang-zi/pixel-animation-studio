@@ -196,5 +196,61 @@ class FoundationTest {
         jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT id,? FROM users WHERE username='assigneduser'",id);
         mvc.perform(delete("/api/admin/roles/"+id).session(admin).with(csrf())).andExpect(status().isConflict());
     }
+
+    @Test void reviewAssignmentAndImmutableRevision() throws Exception {
+        register("reviewowner"); register("reviewassigned"); register("reviewother");
+        jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT u.id,r.id FROM users u CROSS JOIN roles r WHERE u.username IN ('reviewassigned','reviewother') AND r.code='REVIEWER'");
+        var owner=login("reviewowner"); var reviewer=login("reviewassigned"); var other=login("reviewother");
+        long rid=jdbc.queryForObject("SELECT id FROM users WHERE username='reviewassigned'",Long.class);
+        var project=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Review project\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
+        long pid=json.readTree(project.getResponse().getContentAsString()).get("id").asLong();
+        String base="/api/projects/"+pid+"/animations";
+        var a=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Idle\",\"frameCount\":8,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
+        long aid=json.readTree(a.getResponse().getContentAsString()).get("id").asLong();
+        String route=base+"/"+aid;
+        mvc.perform(get("/api/projects/reviewers").session(owner)).andExpect(status().isOk());
+        mvc.perform(post(route+"/submit").session(owner).with(csrf()).contentType("application/json").content("{\"reviewerId\":"+rid+"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("IN_REVIEW"));
+        mvc.perform(get("/api/reviews").session(owner)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/reviews").session(reviewer)).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(aid));
+        mvc.perform(get("/api/reviews").session(other)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        String decision="/api/reviews/"+aid+"/decision";
+        mvc.perform(post(decision).session(other).with(csrf()).contentType("application/json").content("{\"approved\":true,\"note\":\"good\"}")).andExpect(status().isNotFound());
+        mvc.perform(post(decision).session(reviewer).with(csrf()).contentType("application/json").content("{\"approved\":false,\"note\":\"\"}")).andExpect(status().isBadRequest());
+        mvc.perform(post(decision).session(reviewer).with(csrf()).contentType("application/json").content("{\"approved\":true,\"note\":\"good\"}")).andExpect(status().isNoContent());
+        mvc.perform(post(decision).session(reviewer).with(csrf()).contentType("application/json").content("{\"approved\":true,\"note\":\"again\"}")).andExpect(status().isConflict());
+        mvc.perform(put(route).session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Changed\",\"frameCount\":9,\"fps\":12}")).andExpect(status().isConflict());
+        mvc.perform(delete(route).session(owner).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(post(route+"/revision").session(owner).with(csrf())).andExpect(status().isCreated()).andExpect(jsonPath("$.revision").value(2)).andExpect(jsonPath("$.status").value("DRAFT"));
+        mvc.perform(post(route+"/revision").session(owner).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(get(route).session(owner)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED")).andExpect(jsonPath("$.name").value("Idle"));
+    }
+
+    @Test void rejectedReviewCanBeRevisedAndDraftRemoved() throws Exception {
+        register("rejectowner"); register("rejectreviewer");
+        jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT u.id,r.id FROM users u CROSS JOIN roles r WHERE u.username='rejectreviewer' AND r.code='REVIEWER'");
+        var owner=login("rejectowner"); var reviewer=login("rejectreviewer");
+        long rid=jdbc.queryForObject("SELECT id FROM users WHERE username='rejectreviewer'",Long.class);
+        var project=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Reject project\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
+        long pid=json.readTree(project.getResponse().getContentAsString()).get("id").asLong();
+        String base="/api/projects/"+pid+"/animations";
+        var a=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Run\",\"frameCount\":0,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
+        long aid=json.readTree(a.getResponse().getContentAsString()).get("id").asLong();
+        String route=base+"/"+aid;
+        mvc.perform(post(route+"/submit").session(owner).with(csrf()).contentType("application/json").content("{\"reviewerId\":"+rid+"}")).andExpect(status().isConflict());
+        mvc.perform(put(route).session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Run\",\"frameCount\":8,\"fps\":12}")).andExpect(status().isOk());
+        mvc.perform(post(route+"/submit").session(owner).with(csrf()).contentType("application/json").content("{\"reviewerId\":999999}")).andExpect(status().isBadRequest());
+        mvc.perform(post(route+"/submit").session(owner).with(csrf()).contentType("application/json").content("{\"reviewerId\":"+rid+"}")).andExpect(status().isOk());
+        mvc.perform(post("/api/reviews/"+aid+"/decision").session(reviewer).with(csrf()).contentType("application/json").content("{\"approved\":false,\"note\":\"Needs timing fix\"}")).andExpect(status().isNoContent());
+        mvc.perform(get(route).session(owner)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REJECTED")).andExpect(jsonPath("$.reviewNote").value("Needs timing fix"));
+        var next=mvc.perform(post(route+"/revision").session(owner).with(csrf())).andExpect(status().isCreated()).andReturn();
+        long newId=json.readTree(next.getResponse().getContentAsString()).get("id").asLong();
+        mvc.perform(delete(base+"/"+newId).session(owner).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(post(route+"/revision").session(owner).with(csrf())).andExpect(status().isCreated());
+    }
 }
 

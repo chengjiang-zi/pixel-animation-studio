@@ -15,8 +15,8 @@ public class AnimationService {
     private final JdbcTemplate jdbc;
     private final ProjectService projects;
     AnimationService(JdbcTemplate jdbc, ProjectService projects) { this.jdbc=jdbc; this.projects=projects; }
-    public record Animation(long id,long projectId,String name,int revision,int frameCount,int fps,String status) {}
-    private final RowMapper<Animation> mapper=(r,n)->new Animation(r.getLong("id"),r.getLong("project_id"),r.getString("name"),r.getInt("revision"),r.getInt("frame_count"),r.getInt("fps"),r.getString("status"));
+    public record Animation(long id,long projectId,String name,int revision,int frameCount,int fps,String status,Long reviewerId,String reviewNote) {}
+    private final RowMapper<Animation> mapper=(r,n)->new Animation(r.getLong("id"),r.getLong("project_id"),r.getString("name"),r.getInt("revision"),r.getInt("frame_count"),r.getInt("fps"),r.getString("status"),r.getObject("reviewer_id",Long.class),r.getString("review_note"));
     public List<Animation> list(String user,long projectId) {
         projects.get(user,projectId);
         return jdbc.query("SELECT * FROM animations WHERE project_id=? ORDER BY id DESC",mapper,projectId);
@@ -44,6 +44,8 @@ public class AnimationService {
     public void delete(String user,long projectId,long id) {
         get(user,projectId,id);
         try {
+            jdbc.queryForObject("SELECT id FROM animations WHERE id=? AND project_id=? FOR UPDATE",Long.class,id,projectId);
+            jdbc.update("DELETE FROM animation_revision_links WHERE animation_id=? AND EXISTS (SELECT 1 FROM animations WHERE id=? AND status='DRAFT')",id,id);
             if(jdbc.update("DELETE FROM animations WHERE id=? AND project_id=? AND status='DRAFT'",id,projectId)==0)
                 throw new ResponseStatusException(HttpStatus.CONFLICT,"Only drafts can be deleted");
         } catch(DataIntegrityViolationException e) {
