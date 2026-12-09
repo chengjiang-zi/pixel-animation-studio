@@ -210,12 +210,15 @@ class FoundationTest {
             .content("{\"name\":\"Idle\",\"frameCount\":8,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
         long aid=json.readTree(a.getResponse().getContentAsString()).get("id").asLong();
         String route=base+"/"+aid;
+        uploadAsset(owner,route,8);
         mvc.perform(get("/api/projects/reviewers").session(owner)).andExpect(status().isOk());
         mvc.perform(post(route+"/submit").session(owner).with(csrf()).contentType("application/json").content("{\"reviewerId\":"+rid+"}"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("IN_REVIEW"));
         mvc.perform(get("/api/reviews").session(owner)).andExpect(status().isForbidden());
         mvc.perform(get("/api/reviews").session(reviewer)).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(aid));
         mvc.perform(get("/api/reviews").session(other)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/reviews/"+aid+"/asset.png").session(reviewer)).andExpect(status().isOk()).andExpect(content().bytes(samplePNG(8)));
+        mvc.perform(get("/api/reviews/"+aid+"/asset.png").session(other)).andExpect(status().isNotFound());
         String decision="/api/reviews/"+aid+"/decision";
         mvc.perform(post(decision).session(other).with(csrf()).contentType("application/json").content("{\"approved\":true,\"note\":\"good\"}")).andExpect(status().isNotFound());
         mvc.perform(post(decision).session(reviewer).with(csrf()).contentType("application/json").content("{\"approved\":false,\"note\":\"\"}")).andExpect(status().isBadRequest());
@@ -223,7 +226,12 @@ class FoundationTest {
         mvc.perform(post(decision).session(reviewer).with(csrf()).contentType("application/json").content("{\"approved\":true,\"note\":\"again\"}")).andExpect(status().isConflict());
         mvc.perform(put(route).session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Changed\",\"frameCount\":9,\"fps\":12}")).andExpect(status().isConflict());
         mvc.perform(delete(route).session(owner).with(csrf())).andExpect(status().isConflict());
-        mvc.perform(post(route+"/revision").session(owner).with(csrf())).andExpect(status().isCreated()).andExpect(jsonPath("$.revision").value(2)).andExpect(jsonPath("$.status").value("DRAFT"));
+        var v2=mvc.perform(post(route+"/revision").session(owner).with(csrf())).andExpect(status().isCreated()).andExpect(jsonPath("$.revision").value(2)).andExpect(jsonPath("$.status").value("DRAFT")).andReturn();
+        long newId=json.readTree(v2.getResponse().getContentAsString()).get("id").asLong();
+        mvc.perform(get(base+"/"+newId+"/asset.png").session(owner)).andExpect(status().isOk()).andExpect(content().bytes(samplePNG(8)));
+        uploadAsset(owner,base+"/"+newId,4);
+        mvc.perform(get(route+"/asset.png").session(owner)).andExpect(status().isOk()).andExpect(content().bytes(samplePNG(8)));
+        mvc.perform(multipart(route+"/asset").file(new org.springframework.mock.web.MockMultipartFile("file","sheet.png","image/png",samplePNG(4))).session(owner).with(csrf()).param("width","2").param("height","2").param("durations","80")).andExpect(status().isConflict());
         mvc.perform(post(route+"/revision").session(owner).with(csrf())).andExpect(status().isConflict());
         mvc.perform(get(route).session(owner)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED")).andExpect(jsonPath("$.name").value("Idle"));
     }
@@ -243,6 +251,7 @@ class FoundationTest {
         String route=base+"/"+aid;
         mvc.perform(post(route+"/submit").session(owner).with(csrf()).contentType("application/json").content("{\"reviewerId\":"+rid+"}")).andExpect(status().isConflict());
         mvc.perform(put(route).session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Run\",\"frameCount\":8,\"fps\":12}")).andExpect(status().isOk());
+        uploadAsset(owner,route,8);
         mvc.perform(post(route+"/submit").session(owner).with(csrf()).contentType("application/json").content("{\"reviewerId\":999999}")).andExpect(status().isBadRequest());
         mvc.perform(post(route+"/submit").session(owner).with(csrf()).contentType("application/json").content("{\"reviewerId\":"+rid+"}")).andExpect(status().isOk());
         mvc.perform(post("/api/reviews/"+aid+"/decision").session(reviewer).with(csrf()).contentType("application/json").content("{\"approved\":false,\"note\":\"Needs timing fix\"}")).andExpect(status().isNoContent());
@@ -251,6 +260,19 @@ class FoundationTest {
         long newId=json.readTree(next.getResponse().getContentAsString()).get("id").asLong();
         mvc.perform(delete(base+"/"+newId).session(owner).with(csrf())).andExpect(status().isNoContent());
         mvc.perform(post(route+"/revision").session(owner).with(csrf())).andExpect(status().isCreated());
+    }
+
+    private byte[] samplePNG(int frames) throws Exception {
+        var im=new java.awt.image.BufferedImage(2*frames,2,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for(int n=0;n<frames;n++){im.setRGB(2*n,0,0xff123456);im.setRGB(2*n+1,0,0x80123456);}
+        var out=new java.io.ByteArrayOutputStream();javax.imageio.ImageIO.write(im,"png",out);return out.toByteArray();
+    }
+    private void uploadAsset(MockHttpSession owner,String route,int frames) throws Exception {
+        var png=samplePNG(frames);
+        mvc.perform(multipart(route+"/asset").file(new org.springframework.mock.web.MockMultipartFile("file","sheet.png","image/png",png))
+            .session(owner).with(csrf()).param("width","2").param("height","2").param("durations",String.join(",",java.util.Collections.nCopies(frames,"80"))))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.transparent").value(frames*2)).andExpect(jsonPath("$.partial").value(frames)).andExpect(jsonPath("$.opaque").value(frames));
+        mvc.perform(get(route+"/asset.png").session(owner)).andExpect(status().isOk()).andExpect(content().bytes(png));
     }
 }
 

@@ -20,7 +20,8 @@ public class ReviewService {
     }
     @Transactional public AnimationService.Animation submit(String owner,long project,long id,long reviewer){
         var a=animations.get(owner,project,id);
-        if(a.frameCount()<1) throw new ResponseStatusException(HttpStatus.CONFLICT,"Animation must have frames");
+        jdbc.queryForObject("SELECT id FROM animations WHERE id=? FOR UPDATE",Long.class,id);
+        if(jdbc.queryForObject("SELECT COUNT(*) FROM animation_assets WHERE animation_id=?",Integer.class,id)==0) throw new ResponseStatusException(HttpStatus.CONFLICT,"Animation must have frames");
         if(reviewers(owner).stream().noneMatch(r->r.id()==reviewer)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid reviewer");
         if(jdbc.update("UPDATE animations SET status='IN_REVIEW',reviewer_id=?,review_note=NULL WHERE id=? AND project_id=? AND status='DRAFT'",reviewer,id,project)==0)
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Only drafts can be submitted");
@@ -47,6 +48,7 @@ public class ReviewService {
         jdbc.update(c->{var s=c.prepareStatement("INSERT INTO animations(project_id,name,revision,frame_count,fps) VALUES (?,?,?,?,?)",new String[]{"id"});s.setLong(1,project);s.setString(2,a.name());s.setInt(3,a.revision()+1);s.setInt(4,a.frameCount());s.setInt(5,a.fps());return s;},keys);
         long next=keys.getKey().longValue();
         jdbc.update("INSERT INTO animation_revision_links(animation_id,previous_id) VALUES (?,?)",next,id);
+        jdbc.update("INSERT INTO animation_assets(animation_id,png,cell_width,cell_height,columns_count,durations) SELECT ?,png,cell_width,cell_height,columns_count,durations FROM animation_assets WHERE animation_id=?",next,id);
         return animations.get(owner,project,next);
     }
 }

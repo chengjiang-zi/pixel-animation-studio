@@ -11,3 +11,8 @@ CREATE TABLE IF NOT EXISTS animations (id BIGINT AUTO_INCREMENT PRIMARY KEY, pro
 CREATE TABLE IF NOT EXISTS generation_jobs (id BIGINT AUTO_INCREMENT PRIMARY KEY, animation_id BIGINT NOT NULL, input_ref VARCHAR(255), parameters TEXT, status VARCHAR(30) NOT NULL DEFAULT 'QUEUED', result_ref VARCHAR(255), error_summary VARCHAR(500), created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(animation_id) REFERENCES animations(id));
 CREATE TABLE IF NOT EXISTS app_seed (version VARCHAR(50) PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS animation_revision_links (animation_id BIGINT PRIMARY KEY, previous_id BIGINT NOT NULL UNIQUE, FOREIGN KEY(animation_id) REFERENCES animations(id), FOREIGN KEY(previous_id) REFERENCES animations(id));
+CREATE TABLE IF NOT EXISTS animation_assets (
+ animation_id BIGINT PRIMARY KEY, png MEDIUMBLOB NOT NULL,
+ cell_width INT NOT NULL, cell_height INT NOT NULL, columns_count INT NOT NULL,
+ durations TEXT NOT NULL, FOREIGN KEY(animation_id) REFERENCES animations(id)
+);

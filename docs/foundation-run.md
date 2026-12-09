@@ -1,5 +1,5 @@
 # 基础版启动说明（开发中）
-本次增加 Spring Boot 3.5.0 / Java 21 / JDBC、Vue 3 / Vite 工程骨架，以及创作者注册、会话登录退出、项目 CRUD 和八张表的建表脚本。审核、动画编辑、生成任务、管理员界面尚未实现。
+当前已实现账户、项目、动画 CRUD、管理员与审核员工作台、实际 PNG 素材及逐帧预览，生成任务与引擎导出待开发。
 ## 启动
 1. 安装 JDK 21、Maven 3.9、Node.js 22 LTS。
 2. 在 backend 执行 `mvn spring-boot:run`，默认 H2 文件数据库保存于 backend/storage。仅用于本地开发。

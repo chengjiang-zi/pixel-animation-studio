@@ -36,6 +36,8 @@ public class AnimationService {
     @Transactional
     public Animation update(String user,long projectId,long id,String name,int frameCount,int fps) {
         get(user,projectId,id);
+        jdbc.queryForObject("SELECT id FROM animations WHERE id=? FOR UPDATE",Long.class,id);
+        if(jdbc.queryForObject("SELECT COUNT(*) FROM animation_assets WHERE animation_id=?",Integer.class,id)>0) frameCount=get(user,projectId,id).frameCount();
         if(jdbc.update("UPDATE animations SET name=?,frame_count=?,fps=? WHERE id=? AND project_id=? AND status='DRAFT'",name,frameCount,fps,id,projectId)==0)
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Only drafts can be edited");
         return get(user,projectId,id);
@@ -45,6 +47,7 @@ public class AnimationService {
         get(user,projectId,id);
         try {
             jdbc.queryForObject("SELECT id FROM animations WHERE id=? AND project_id=? FOR UPDATE",Long.class,id,projectId);
+            jdbc.update("DELETE FROM animation_assets WHERE animation_id=? AND EXISTS (SELECT 1 FROM animations WHERE id=? AND status='DRAFT')",id,id);
             jdbc.update("DELETE FROM animation_revision_links WHERE animation_id=? AND EXISTS (SELECT 1 FROM animations WHERE id=? AND status='DRAFT')",id,id);
             if(jdbc.update("DELETE FROM animations WHERE id=? AND project_id=? AND status='DRAFT'",id,projectId)==0)
                 throw new ResponseStatusException(HttpStatus.CONFLICT,"Only drafts can be deleted");
