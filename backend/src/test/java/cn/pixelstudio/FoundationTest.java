@@ -274,5 +274,28 @@ class FoundationTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.transparent").value(frames*2)).andExpect(jsonPath("$.partial").value(frames)).andExpect(jsonPath("$.opaque").value(frames));
         mvc.perform(get(route+"/asset.png").session(owner)).andExpect(status().isOk()).andExpect(content().bytes(png));
     }
+
+    @Test void spriteExportKeepsExactPixelsAndTiming() throws Exception {
+        register("exportowner"); register("exportother");
+        var owner=login("exportowner");var other=login("exportother");
+        var p=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Export\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
+        long pid=json.readTree(p.getResponse().getContentAsString()).get("id").asLong();
+        String base="/api/projects/"+pid+"/animations";
+        var a=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Idle\",\"frameCount\":4,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
+        long aid=json.readTree(a.getResponse().getContentAsString()).get("id").asLong();
+        String route=base+"/"+aid;
+        byte[] png=samplePNG(4);
+        mvc.perform(multipart(route+"/asset").file(new org.springframework.mock.web.MockMultipartFile("file","sheet.png","image/png",png)).session(owner).with(csrf()).param("width","2").param("height","2").param("durations","80,160,100,60")).andExpect(status().isOk());
+        mvc.perform(get(route+"/export").session(other)).andExpect(status().isNotFound());
+        byte[] zipped=mvc.perform(get(route+"/export").session(owner)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        var entries=new java.util.HashMap<String,byte[]>();
+        try(var zip=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zipped))){
+            java.util.zip.ZipEntry entry;while((entry=zip.getNextEntry())!=null)entries.put(entry.getName(),zip.readAllBytes());
+        }
+        assertEquals(6,entries.size());assertArrayEquals(png,entries.get("sheet.png"));
+        var manifest=json.readTree(entries.get("animation.json"));assertEquals(160,manifest.get("frames").get(1).get("duration_ms").asInt());
+        var frame=javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(entries.get("frames/001.png")));
+        assertEquals(0xff123456,frame.getRGB(0,0));assertEquals(0x80123456,frame.getRGB(1,0));assertEquals(0,frame.getRGB(0,1)>>>24);
+    }
 }
 

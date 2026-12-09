@@ -65,4 +65,23 @@ public class AssetService {
     }
     public Asset reviewMetadata(String reviewer,long id){assigned(reviewer,id);return describe(stored(id));}
     public byte[] reviewPng(String reviewer,long id){assigned(reviewer,id);return stored(id).png();}
+
+    public byte[] export(String owner,long project,long id){
+        animations.get(owner,project,id);
+        var source=stored(id);var metadata=describe(source);var sheet=decode(source.png());
+        try(var bytes=new ByteArrayOutputStream();var zip=new java.util.zip.ZipOutputStream(bytes)){
+            var frames=new ArrayList<Map<String,Object>>();
+            for(int i=0;i<metadata.durations().size();i++){
+                int x=(i%source.columns())*source.width(),y=(i/source.columns())*source.height();
+                String name=String.format(java.util.Locale.ROOT,"frames/%03d.png",i);
+                zip.putNextEntry(new java.util.zip.ZipEntry(name));
+                ImageIO.write(sheet.getSubimage(x,y,source.width(),source.height()),"png",zip);zip.closeEntry();
+                frames.add(Map.of("file",name,"duration_ms",metadata.durations().get(i),"x",x,"y",y));
+            }
+            zip.putNextEntry(new java.util.zip.ZipEntry("sheet.png"));zip.write(source.png());zip.closeEntry();
+            zip.putNextEntry(new java.util.zip.ZipEntry("animation.json"));
+            zip.write(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsBytes(Map.of("width",source.width(),"height",source.height(),"frames",frames)));
+            zip.closeEntry();zip.finish();return bytes.toByteArray();
+        }catch(IOException e){throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,"Export failed");}
+    }
 }

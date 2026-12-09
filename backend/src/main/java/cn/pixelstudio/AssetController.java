@@ -25,4 +25,9 @@ class AssetController {
     AssetService.Asset reviewMetadata(Principal user,@PathVariable long id){return service.reviewMetadata(user.getName(),id);}
     @GetMapping(value="/api/reviews/{id}/asset.png",produces=MediaType.IMAGE_PNG_VALUE)
     byte[] reviewPng(Principal user,@PathVariable long id){return service.reviewPng(user.getName(),id);}
+
+    @GetMapping(value="/api/projects/{project}/animations/{id}/export",produces="application/zip")
+    ResponseEntity<byte[]> export(Principal user,@PathVariable long project,@PathVariable long id){
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=animation-"+id+".zip").body(service.export(user.getName(),project,id));
+    }
 }
