@@ -311,6 +311,8 @@ class FoundationTest {
         long jid=json.readTree(q.getResponse().getContentAsString()).get("id").asLong();String job=jobs+"/"+jid;
         mvc.perform(get(jobs).session(other)).andExpect(status().isNotFound());
         uploadAsset(owner,route,3);
+        mvc.perform(get(job+"/source.png").session(owner)).andExpect(content().bytes(samplePNG(4)));
+        mvc.perform(get(job+"/source.png").session(other)).andExpect(status().isNotFound());
         mvc.perform(post(job+"/run").session(owner).with(csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
         byte[] png=mvc.perform(get(job+"/result.png").session(owner)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         var img=javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));

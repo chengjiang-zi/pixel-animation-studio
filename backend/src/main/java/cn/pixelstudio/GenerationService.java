@@ -74,6 +74,10 @@ public class GenerationService {
         return bytes.toByteArray();
     }
     private static int channel(int v,int step){return Math.min(255,((v+step/2)/step)*step);}
+    public byte[] source(String owner,long project,long animation,long job){
+        get(owner,project,animation,job);
+        return snapshot(job).source();
+    }
     public byte[] result(String owner,long project,long animation,long job){
         if(!get(owner,project,animation,job).status().equals("SUCCEEDED"))throw conflict("No completed result");
         return snapshot(job).result();
