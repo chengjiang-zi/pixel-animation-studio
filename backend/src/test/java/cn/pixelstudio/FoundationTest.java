@@ -297,5 +297,33 @@ class FoundationTest {
         var frame=javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(entries.get("frames/001.png")));
         assertEquals(0xff123456,frame.getRGB(0,0));assertEquals(0x80123456,frame.getRGB(1,0));assertEquals(0,frame.getRGB(0,1)>>>24);
     }
+
+    @Test void processingJobsPreserveAlphaAndRejectStaleApply() throws Exception {
+        register("jobowner");register("jobother");var owner=login("jobowner");var other=login("jobother");
+        var p=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Jobs\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
+        long pid=json.readTree(p.getResponse().getContentAsString()).get("id").asLong();
+        String base="/api/projects/"+pid+"/animations";
+        var a=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Idle\",\"frameCount\":4,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
+        long aid=json.readTree(a.getResponse().getContentAsString()).get("id").asLong();String route=base+"/"+aid;
+        uploadAsset(owner,route,4);
+        String jobs=route+"/jobs";
+        var q=mvc.perform(post(jobs).session(owner).with(csrf()).contentType("application/json").content("{\"step\":32}")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("QUEUED")).andReturn();
+        long jid=json.readTree(q.getResponse().getContentAsString()).get("id").asLong();String job=jobs+"/"+jid;
+        mvc.perform(get(jobs).session(other)).andExpect(status().isNotFound());
+        uploadAsset(owner,route,3);
+        mvc.perform(post(job+"/run").session(owner).with(csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+        byte[] png=mvc.perform(get(job+"/result.png").session(owner)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        var img=javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));
+        assertEquals(8,img.getWidth());assertEquals(0xff204060,img.getRGB(0,0));assertEquals(0x80204060,img.getRGB(1,0));assertEquals(0,img.getRGB(0,1)>>>24);
+        mvc.perform(post(job+"/apply").session(owner).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(get(route+"/asset.png").session(owner)).andExpect(content().bytes(samplePNG(3)));
+        mvc.perform(post(job+"/run").session(owner).with(csrf())).andExpect(status().isConflict());
+        var q2=mvc.perform(post(jobs).session(owner).with(csrf()).contentType("application/json").content("{\"step\":32}")).andExpect(status().isCreated()).andReturn();
+        long jid2=json.readTree(q2.getResponse().getContentAsString()).get("id").asLong();
+        mvc.perform(post(jobs+"/"+jid2+"/run").session(owner).with(csrf())).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+        mvc.perform(post(jobs+"/"+jid2+"/apply").session(owner).with(csrf())).andExpect(status().isNoContent());
+        byte[] actual=mvc.perform(get(route+"/asset.png").session(owner)).andReturn().getResponse().getContentAsByteArray();
+        assertEquals(0xff204060,javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(actual)).getRGB(0,0));
+    }
 }
 

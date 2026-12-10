@@ -16,3 +16,8 @@ CREATE TABLE IF NOT EXISTS animation_assets (
  cell_width INT NOT NULL, cell_height INT NOT NULL, columns_count INT NOT NULL,
  durations TEXT NOT NULL, FOREIGN KEY(animation_id) REFERENCES animations(id)
 );
+CREATE TABLE IF NOT EXISTS generation_job_assets (
+ job_id BIGINT PRIMARY KEY, source_png MEDIUMBLOB NOT NULL, result_png MEDIUMBLOB,
+ cell_width INT NOT NULL, cell_height INT NOT NULL, columns_count INT NOT NULL, durations TEXT NOT NULL,
+ FOREIGN KEY(job_id) REFERENCES generation_jobs(id)
+);
