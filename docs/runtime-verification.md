@@ -21,3 +21,5 @@
 
 ## 12月10日生成任务后端
 24/24 MockMvc 通过，Service LINE 217/230（94.35%）。真实 PNG RGB 量化、alpha 保留、旧输入快照与新草稿冲突、任务状态和显式应用均有断言。实际 H2；服务重启测试、MySQL、Maven、浏览器仍待验收。
+- 前端任务面板构建通过；增加历史输入读取与跨用户隔离断言，24/24 测试通过，Service LINE 219/232 = 94.40%。
+- 实际执行 `python tools/job-restart-smoke.py`：启动 Spring Boot + Tomcat + H2 文件库，创建真实素材与任务、完成一个任务，关闭进程；离线将另一任务模拟设置为 RUNNING，重新启动新进程，验证 QUEUED 保留、RUNNING 转 FAILED、已完成结果字节保持、草稿未改变、排队任务可执行。此为真实双进程重启，RUNNING 行是人为构造而非实际强杀处理中任务。MySQL/Maven/浏览器仍待验证。
