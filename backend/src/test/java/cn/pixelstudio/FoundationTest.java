@@ -327,5 +327,28 @@ class FoundationTest {
         byte[] actual=mvc.perform(get(route+"/asset.png").session(owner)).andReturn().getResponse().getContentAsByteArray();
         assertEquals(0xff204060,javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(actual)).getRGB(0,0));
     }
+
+    @Test void validationErrorsDoNotEchoCredentials() throws Exception {
+        var invalid = mvc.perform(post("/api/register").with(csrf()).contentType("application/json")
+            .content("{\"username\":\"errorcase\",\"password\":\"PrivateTestPhrase\"}"))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+            .andExpect(jsonPath("$.fields.password").value("Invalid value")).andReturn();
+        assertFalse(invalid.getResponse().getContentAsString().contains("PrivateTestPhrase"));
+        mvc.perform(post("/api/register").with(csrf()).contentType("application/json").content("{"))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+    @Test void accessAndLoginFailuresHaveConsistentSafeResponses() throws Exception {
+        register("errorlogin");
+        var bad = mvc.perform(post("/api/login").with(csrf()).param("username","errorlogin").param("password","incorrect123"))
+            .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS")).andReturn();
+        var missing = mvc.perform(post("/api/login").with(csrf()).param("username","nonexistent").param("password","incorrect123"))
+            .andExpect(status().isUnauthorized()).andReturn();
+        assertEquals(bad.getResponse().getContentAsString(),missing.getResponse().getContentAsString());
+        mvc.perform(get("/api/projects")).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("AUTH_REQUIRED"));
+        mvc.perform(get("/api/admin/users").session(login("errorlogin"))).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+        mvc.perform(post("/api/register").with(csrf()).contentType("application/json")
+            .content("{\"username\":\"errorlogin\",\"password\":\"test1234\"}"))
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONFLICT"));
+    }
 }
 

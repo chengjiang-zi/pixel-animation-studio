@@ -28,3 +28,4 @@
 - 将默认数据初始化改成显式 LEFT JOIN 去重，避开 MySQL INSERT SELECT 对目标表子查询的兼容风险。H2 实际验证 25/25 测试通过；新增独立数据库测试执行两次 schema/data，验证角色自定义名称、撤销权限保留以及默认数据不重复。
 - 下载并执行官方 MySQL Community Server 8.4.7 初始化，InnoDB 初始化成功；实际启动在 UNIX Socket 被环境拒绝（Operation not permitted）处退出，尝试授权执行仍被拒绝。未完成 MySQL SQL、HTTP 或重启验收。
 - 新增 `tools/mysql-smoke.py`：仅启动临时 MySQL 实例、随机端口和新测试库，计划验证冷启动、12张表、中文名称、素材/任务字节、权限修改及第二次应用启动。运行需 Java 21、官方 Connector/J 9.2.0 与 MySQL 8.4 二进制包，`MYSQL_HOME=/path/to/mysql python tools/mysql-smoke.py`；若需要附加共享库，以 MYSQL_LIB_PATH 指定路径。先通过 `bash tools/direct-test.sh` 编译。脚本目前只实际走到数据库初始化，后续断言未执行。
+- 错误响应里程碑：27/27 测试通过（含无效密码不回显、错误登录与不存在账号响应一致、401/403/409 结构化响应），Service LINE 219/232 = 94.40%，Vue 生产构建通过。H2 环境测试，MySQL 与浏览器尚未通过。

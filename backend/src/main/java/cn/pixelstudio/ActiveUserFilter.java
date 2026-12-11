@@ -10,7 +10,8 @@ import java.io.IOException;
 
 final class ActiveUserFilter extends OncePerRequestFilter {
     private final JdbcTemplate jdbc;
-    ActiveUserFilter(JdbcTemplate jdbc){this.jdbc=jdbc;}
+    private final com.fasterxml.jackson.databind.ObjectMapper mapper;
+    ActiveUserFilter(JdbcTemplate jdbc,com.fasterxml.jackson.databind.ObjectMapper mapper){this.jdbc=jdbc;this.mapper=mapper;}
     @Override protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain)
         throws ServletException,IOException {
         var auth=SecurityContextHolder.getContext().getAuthentication();
@@ -20,7 +21,7 @@ final class ActiveUserFilter extends OncePerRequestFilter {
                 var session=request.getSession(false);
                 if(session!=null)session.invalidate();
                 SecurityContextHolder.clearContext();
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+                ApiErrors.security(response,mapper,org.springframework.http.HttpStatus.UNAUTHORIZED,"AUTH_REQUIRED","Authentication required");
                 return;
             }
         }

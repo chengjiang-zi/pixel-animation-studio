@@ -27,7 +27,7 @@ public class SecurityConfig {
             return new PixelPrincipal((Long)row[3],(String)row[0],(String)row[1],(Boolean)row[2],authorities.toArray(String[]::new));
         };
     }
-    @Bean SecurityFilterChain filterChain(HttpSecurity http,JdbcTemplate jdbc) throws Exception {
+    @Bean SecurityFilterChain filterChain(HttpSecurity http,JdbcTemplate jdbc,com.fasterxml.jackson.databind.ObjectMapper mapper) throws Exception {
         http.authorizeHttpRequests(a -> a
             .requestMatchers("/api/health","/api/csrf","/api/register","/api/login").permitAll()
             .requestMatchers("/api/reviews","/api/reviews/**").hasAuthority("ANIMATION_REVIEW")
@@ -37,11 +37,13 @@ public class SecurityConfig {
             .anyRequest().authenticated())
             .formLogin(f -> f.loginProcessingUrl("/api/login")
                 .successHandler((req,res,auth)->res.setStatus(HttpServletResponse.SC_NO_CONTENT))
-                .failureHandler((req,res,e)->res.sendError(401,"Invalid credentials")))
+                .failureHandler((req,res,e)->ApiErrors.security(res,mapper,org.springframework.http.HttpStatus.UNAUTHORIZED,"INVALID_CREDENTIALS","Invalid credentials")))
             .logout(l -> l.logoutUrl("/api/logout").invalidateHttpSession(true).clearAuthentication(true)
                 .deleteCookies("JSESSIONID").logoutSuccessHandler((req,res,auth)->res.setStatus(204)))
-            .exceptionHandling(e -> e.authenticationEntryPoint((req,res,ex)->res.sendError(401)));
-        http.addFilterBefore(new ActiveUserFilter(jdbc),org.springframework.security.web.access.intercept.AuthorizationFilter.class);
+            .exceptionHandling(e -> e
+                .authenticationEntryPoint((req,res,ex)->ApiErrors.security(res,mapper,org.springframework.http.HttpStatus.UNAUTHORIZED,"AUTH_REQUIRED","Authentication required"))
+                .accessDeniedHandler((req,res,ex)->ApiErrors.security(res,mapper,org.springframework.http.HttpStatus.FORBIDDEN,"ACCESS_DENIED","Access denied")));
+        http.addFilterBefore(new ActiveUserFilter(jdbc,mapper),org.springframework.security.web.access.intercept.AuthorizationFilter.class);
         return http.build();
     }
 }

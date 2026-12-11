@@ -10,7 +10,13 @@ async function api(path, options={}) {
    const csrf=await response.json(); headers[csrf.headerName]=csrf.token;
  }
  const res=await fetch('/api'+path,{...options,headers});
- if (!res.ok) throw new Error('操作失败（HTTP '+res.status+'）');
+ if (!res.ok) {
+   const detail=await res.json().catch(()=>null);
+   const messages={VALIDATION_ERROR:'请检查输入字段',INVALID_REQUEST:'请求格式或参数无效',FILE_TOO_LARGE:'文件超过允许的大小',INVALID_CREDENTIALS:'用户名或密码有误',AUTH_REQUIRED:'请先登录',ACCESS_DENIED:'没有操作权限',NOT_FOUND:'资源不存在或不可访问'};
+   const fields=detail?.fields?Object.keys(detail.fields):[];
+   const message=messages[detail?.code]||detail?.message||('操作失败（HTTP '+res.status+'）');
+   throw new Error(message+(fields.length?'：'+fields.join('、'):''));
+ }
  return res.status===204||res.headers.get('content-length')==='0'?null:await res.text().then(t=>t?JSON.parse(t):null);
 }
 const canAdmin=computed(()=>user.value?.authorities?.includes('RBAC_ADMIN'));
