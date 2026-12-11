@@ -9,3 +9,5 @@ Vue 3 + Spring Boot 3.5 + Java 21 + JDBC；H2 本地开发，MySQL 待实库验�
 `cd backend && mvn verify` 为目标标准命令，覆盖率门槛 60%；当前云端 Maven 依赖解析受限，实际采用 `bash tools/direct-test.sh`（需缓存官方依赖）。详见 [运行验证](docs/runtime-verification.md) 和 [审核工作流](docs/review-workflow.md)。MySQL 与真实浏览器联调仍待验证。
 ## 数据
 用户、角色、权限、两张关联表、项目、动画、生成任务、初始化标记、版本链、动画素材；素材表保存原始 PNG 及单帧尺寸、列数、有序毫秒时长。素材更换、审核、版本创建在事务中进行。
+## 项目搜索与接口错误
+项目列表支持按名称或描述搜索、服务端分页（每页12条），所有查询仅返回登录者自己拥有的项目。接口 `GET /api/projects/page?q=&page=0&size=12` 返回 items、total、page、size；size 范围 1–50。旧列表接口保持兼容。常见 API/认证错误统一 JSON，详见 [错误约定](docs/api-errors.md)。

@@ -350,5 +350,31 @@ class FoundationTest {
             .content("{\"username\":\"errorlogin\",\"password\":\"test1234\"}"))
             .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONFLICT"));
     }
+
+    @Test void projectSearchAndPaginationAreOwnerScoped() throws Exception {
+        register("pageowner"); register("pageother");
+        var owner=login("pageowner"); var other=login("pageother");
+        for(String name:java.util.List.of("Pixel A","Pixel B","Other","Pixel % literal")) {
+            mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json")
+                .content(json.writeValueAsString(java.util.Map.of("name",name,"description","动作")))).andExpect(status().isCreated());
+        }
+        mvc.perform(post("/api/projects").session(other).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Pixel private\",\"description\":\"secret\"}")).andExpect(status().isCreated());
+        mvc.perform(get("/api/projects/page").session(owner).param("q","pixel").param("size","2"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(3))
+            .andExpect(jsonPath("$.items.length()").value(2)).andExpect(jsonPath("$.items[0].name").value("Pixel % literal"));
+        mvc.perform(get("/api/projects/page").session(owner).param("q","pixel").param("size","2").param("page","1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].name").value("Pixel A"));
+        mvc.perform(get("/api/projects/page").session(owner).param("q","%"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get("/api/projects/page").session(owner).param("q","动作"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(4));
+        mvc.perform(get("/api/projects/page").session(other).param("q","动作"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/projects/page").session(owner).param("size","51")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/projects/page").session(owner).param("page","-1")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/projects/page").session(owner))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(4));
+    }
 }
 

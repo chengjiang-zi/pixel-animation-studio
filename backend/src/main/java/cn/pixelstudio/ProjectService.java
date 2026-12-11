@@ -14,6 +14,18 @@ public class ProjectService {
     public record Project(long id,String name,String description) {}
     private Long owner(String username) { return jdbc.queryForObject("SELECT id FROM users WHERE username=?",Long.class,username); }
     public List<Project> list(String username) { return jdbc.query("SELECT id,name,description FROM projects WHERE owner_id=? ORDER BY id DESC",(r,n)->new Project(r.getLong(1),r.getString(2),r.getString(3)),owner(username)); }
+    public record ProjectPage(List<Project> items,long total,int page,int size) {}
+    public ProjectPage page(String username,String query,int page,int size) {
+        if (page<0 || size<1 || size>50 || query.length()>120 || (long)page*size>Integer.MAX_VALUE)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid page, size or search query");
+        long ownerId=owner(username);
+        String q=query.trim();
+        String where=" WHERE owner_id=? AND (LOCATE(LOWER(?),LOWER(name))>0 OR LOCATE(LOWER(?),LOWER(description))>0)";
+        long total=jdbc.queryForObject("SELECT COUNT(*) FROM projects"+where,Long.class,ownerId,q,q);
+        var items=jdbc.query("SELECT id,name,description FROM projects"+where+" ORDER BY id DESC LIMIT ? OFFSET ?",
+            (r,n)->new Project(r.getLong(1),r.getString(2),r.getString(3)),ownerId,q,q,size,page*size);
+        return new ProjectPage(items,total,page,size);
+    }
     @org.springframework.transaction.annotation.Transactional
     public Project create(String username,String name,String description) {
         long id=owner(username);
