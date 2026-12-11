@@ -23,3 +23,8 @@
 24/24 MockMvc 通过，Service LINE 217/230（94.35%）。真实 PNG RGB 量化、alpha 保留、旧输入快照与新草稿冲突、任务状态和显式应用均有断言。实际 H2；服务重启测试、MySQL、Maven、浏览器仍待验收。
 - 前端任务面板构建通过；增加历史输入读取与跨用户隔离断言，24/24 测试通过，Service LINE 219/232 = 94.40%。
 - 实际执行 `python tools/job-restart-smoke.py`：启动 Spring Boot + Tomcat + H2 文件库，创建真实素材与任务、完成一个任务，关闭进程；离线将另一任务模拟设置为 RUNNING，重新启动新进程，验证 QUEUED 保留、RUNNING 转 FAILED、已完成结果字节保持、草稿未改变、排队任务可执行。此为真实双进程重启，RUNNING 行是人为构造而非实际强杀处理中任务。MySQL/Maven/浏览器仍待验证。
+
+## 12月11日数据库初始化
+- 将默认数据初始化改成显式 LEFT JOIN 去重，避开 MySQL INSERT SELECT 对目标表子查询的兼容风险。H2 实际验证 25/25 测试通过；新增独立数据库测试执行两次 schema/data，验证角色自定义名称、撤销权限保留以及默认数据不重复。
+- 下载并执行官方 MySQL Community Server 8.4.7 初始化，InnoDB 初始化成功；实际启动在 UNIX Socket 被环境拒绝（Operation not permitted）处退出，尝试授权执行仍被拒绝。未完成 MySQL SQL、HTTP 或重启验收。
+- 新增 `tools/mysql-smoke.py`：仅启动临时 MySQL 实例、随机端口和新测试库，计划验证冷启动、12张表、中文名称、素材/任务字节、权限修改及第二次应用启动。运行需 Java 21、官方 Connector/J 9.2.0 与 MySQL 8.4 二进制包，`MYSQL_HOME=/path/to/mysql python tools/mysql-smoke.py`；若需要附加共享库，以 MYSQL_LIB_PATH 指定路径。先通过 `bash tools/direct-test.sh` 编译。脚本目前只实际走到数据库初始化，后续断言未执行。
