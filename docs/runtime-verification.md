@@ -30,3 +30,6 @@
 - 新增 `tools/mysql-smoke.py`：仅启动临时 MySQL 实例、随机端口和新测试库，计划验证冷启动、12张表、中文名称、素材/任务字节、权限修改及第二次应用启动。运行需 Java 21、官方 Connector/J 9.2.0 与 MySQL 8.4 二进制包，`MYSQL_HOME=/path/to/mysql python tools/mysql-smoke.py`；若需要附加共享库，以 MYSQL_LIB_PATH 指定路径。先通过 `bash tools/direct-test.sh` 编译。脚本目前只实际走到数据库初始化，后续断言未执行。
 - 错误响应里程碑：27/27 测试通过（含无效密码不回显、错误登录与不存在账号响应一致、401/403/409 结构化响应），Service LINE 219/232 = 94.40%，Vue 生产构建通过。H2 环境测试，MySQL 与浏览器尚未通过。
 - 项目分页里程碑：28/28 测试通过，Service LINE 228/241 = 94.61%，Vue 生产构建通过。搜索名称/描述、字面百分号、中文、分页顺序、跨账户隔离与非法页参数均有集成断言。真实浏览器尚未验收。
+
+## 12月12日 Godot 原生导出
+- 29/29 JUnit + MockMvc 通过，Service LINE 252/265（95.09%）。Godot 4.7.2 无界面实际导入 API 生成的 SpriteFrames ZIP，四帧图集区域正确，时长 80/160/100/60 ms，总计 400 ms，原图字节不变。非真实用户美术，未验证其他版本。

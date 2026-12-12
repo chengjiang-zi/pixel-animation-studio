@@ -376,5 +376,37 @@ class FoundationTest {
         mvc.perform(get("/api/projects/page").session(owner))
             .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(4));
     }
+
+    @Test void godotExportPreservesAtlasAndNonUniformTiming() throws Exception {
+        register("godotowner");register("godotother");
+        var owner=login("godotowner");var other=login("godotother");
+        var project=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Godot fixture\",\"description\":\"Synthetic PNG\"}")).andExpect(status().isCreated()).andReturn();
+        long pid=json.readTree(project.getResponse().getContentAsString()).get("id").asLong();
+        var base="/api/projects/"+pid+"/animations";
+        var animation=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Idle\",\"frameCount\":4,\"fps\":10}")).andExpect(status().isCreated()).andReturn();
+        var route=base+"/"+json.readTree(animation.getResponse().getContentAsString()).get("id").asLong();
+        byte[] original=samplePNG(4);
+        mvc.perform(multipart(route+"/asset").file(new org.springframework.mock.web.MockMultipartFile("file","sheet.png","image/png",original))
+            .session(owner).with(csrf()).param("width","2").param("height","2").param("durations","80,160,100,60")).andExpect(status().isOk());
+        mvc.perform(get(route+"/export/godot").session(other)).andExpect(status().isNotFound());
+        byte[] zip=mvc.perform(get(route+"/export/godot").session(owner)).andExpect(status().isOk())
+            .andExpect(content().contentType("application/zip")).andReturn().getResponse().getContentAsByteArray();
+        try(var in=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))){
+            assertEquals("sheet.png",in.getNextEntry().getName());
+            assertArrayEquals(original,in.readAllBytes());
+            assertEquals("sprite_frames.tres",in.getNextEntry().getName());
+            var tres=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(tres.contains("region = Rect2(6, 0, 2, 2)"));
+            assertTrue(tres.contains("\"speed\": 10.0"));
+            assertTrue(tres.indexOf("0.800")<tres.indexOf("1.600"));
+            for (String timing : java.util.List.of("0.800","1.600","1.000","0.600"))
+                assertTrue(tres.contains("\"duration\": "+timing));
+            assertNull(in.getNextEntry());
+        }
+        String output=System.getenv("PIXEL_GODOT_SMOKE_ZIP");
+        if(output!=null)java.nio.file.Files.write(java.nio.file.Path.of(output),zip);
+    }
 }
 

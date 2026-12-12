@@ -84,4 +84,34 @@ public class AssetService {
             zip.closeEntry();zip.finish();return bytes.toByteArray();
         }catch(IOException e){throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,"Export failed");}
     }
+
+    public byte[] exportGodot(String owner,long project,long id){
+        var animation=animations.get(owner,project,id);
+        var source=stored(id);
+        var durations=Arrays.stream(source.durations().split(",")).map(Integer::valueOf).toList();
+        // Fixed resource name is safe and portable; neither user input nor an absolute path enters .tres.
+        var tres=new StringBuilder("[gd_resource type=\"SpriteFrames\" load_steps="+(durations.size()+2)+" format=3]\n\n")
+            .append("[ext_resource type=\"Texture2D\" path=\"sheet.png\" id=\"1_sheet\"]\n");
+        for(int i=0;i<durations.size();i++){
+            int x=i%source.columns()*source.width(),y=i/source.columns()*source.height();
+            tres.append("\n[sub_resource type=\"AtlasTexture\" id=\"AtlasTexture_").append(i).append("\"]\n")
+                .append("atlas = ExtResource(\"1_sheet\")\nregion = Rect2(")
+                .append(x).append(", ").append(y).append(", ").append(source.width()).append(", ").append(source.height()).append(")\n")
+                .append("filter_clip = true\n");
+        }
+        tres.append("\n[resource]\nanimations = [{\n\"frames\": [");
+        for(int i=0;i<durations.size();i++){
+            if(i>0)tres.append(", ");
+            var relative=java.math.BigDecimal.valueOf((long)durations.get(i)*animation.fps(),3);
+            tres.append("{\"duration\": ").append(relative.toPlainString())
+                .append(", \"texture\": SubResource(\"AtlasTexture_").append(i).append("\")}");
+        }
+        tres.append("],\n\"loop\": true,\n\"name\": &\"animation\",\n\"speed\": ").append(animation.fps()).append(".0\n}]\n");
+        try(var bytes=new ByteArrayOutputStream();var zip=new java.util.zip.ZipOutputStream(bytes)){
+            zip.putNextEntry(new java.util.zip.ZipEntry("sheet.png"));zip.write(source.png());zip.closeEntry();
+            zip.putNextEntry(new java.util.zip.ZipEntry("sprite_frames.tres"));
+            zip.write(tres.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));zip.closeEntry();
+            zip.finish();return bytes.toByteArray();
+        }catch(IOException e){throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,"Godot export failed");}
+    }
 }

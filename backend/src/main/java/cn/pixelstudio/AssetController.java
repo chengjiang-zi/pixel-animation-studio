@@ -30,4 +30,9 @@ class AssetController {
     ResponseEntity<byte[]> export(Principal user,@PathVariable long project,@PathVariable long id){
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=animation-"+id+".zip").body(service.export(user.getName(),project,id));
     }
+
+    @GetMapping(value="/api/projects/{project}/animations/{id}/export/godot",produces="application/zip")
+    ResponseEntity<byte[]> exportGodot(Principal user,@PathVariable long project,@PathVariable long id){
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=godot-animation-"+id+".zip").body(service.exportGodot(user.getName(),project,id));
+    }
 }
