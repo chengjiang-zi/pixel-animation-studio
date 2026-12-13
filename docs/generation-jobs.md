@@ -6,3 +6,5 @@
 - 测试：输入 A 排队后替换 B，再运行 A；确认 B 未被覆盖、A 结果可读、重复运行拒绝、B 的新任务可显式应用，alpha 与坐标不变。
 - GET /jobs/{job}/source.png 读取排队时的输入，而非当前草稿。前端提供原始/结果并排对照、创建、执行、刷新、下载、应用。
 - 重启回归：先 `bash tools/direct-test.sh` 编译，再执行 `python tools/job-restart-smoke.py`；实际两次服务器进程及一次性持久 H2 文件库，验证结果和队列状态。脚本模拟遗留 RUNNING 行，不声称复现了实际处理中强杀。
+- POST /jobs/{job}/cancel：仅 QUEUED 可转 CANCELLED，取消后不可执行或重试。取消与执行均以数据库条件更新决定，先成功者生效；不强停已经 RUNNING 的任务。
+- POST /jobs/{job}/retry：仅草稿上的 FAILED 任务可重新排队，清除旧错误、保留同一任务 ID 和原始输入快照，不读取新素材。用户需再次点击执行；素材已换时结果仍不能应用。其他账户不能访问操作。

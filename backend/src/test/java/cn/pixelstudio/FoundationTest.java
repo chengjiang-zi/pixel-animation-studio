@@ -408,5 +408,43 @@ class FoundationTest {
         String output=System.getenv("PIXEL_GODOT_SMOKE_ZIP");
         if(output!=null)java.nio.file.Files.write(java.nio.file.Path.of(output),zip);
     }
+
+    @Test void taskCancellationAndRetryPreserveSnapshotsAndAccess() throws Exception {
+        register("cancelowner");register("cancelother");
+        var owner=login("cancelowner");var other=login("cancelother");
+        var p=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Job lifecycle\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
+        long pid=json.readTree(p.getResponse().getContentAsString()).get("id").asLong();
+        String base="/api/projects/"+pid+"/animations";
+        var a=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Idle\",\"frameCount\":4,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
+        String route=base+"/"+json.readTree(a.getResponse().getContentAsString()).get("id").asLong();
+        uploadAsset(owner,route,4);
+        var queued=mvc.perform(post(route+"/jobs").session(owner).with(csrf()).contentType("application/json")
+            .content("{\"step\":32}")).andExpect(status().isCreated()).andReturn();
+        long id=json.readTree(queued.getResponse().getContentAsString()).get("id").asLong();
+        String job=route+"/jobs/"+id;
+        mvc.perform(post(job+"/cancel").session(other).with(csrf())).andExpect(status().isNotFound());
+        mvc.perform(post(job+"/retry").session(owner).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(post(job+"/cancel").session(owner).with(csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+        mvc.perform(post(job+"/run").session(owner).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(post(job+"/retry").session(owner).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(get(job+"/source.png").session(owner)).andExpect(content().bytes(samplePNG(4)));
+        var failed=mvc.perform(post(route+"/jobs").session(owner).with(csrf()).contentType("application/json")
+            .content("{\"step\":16}")).andExpect(status().isCreated()).andReturn();
+        long failedId=json.readTree(failed.getResponse().getContentAsString()).get("id").asLong();
+        String retry=route+"/jobs/"+failedId;
+        // Simulate the persisted terminal state left by restart recovery.
+        jdbc.update("UPDATE generation_jobs SET status='FAILED',error_summary='Processing interrupted' WHERE id=?",failedId);
+        uploadAsset(owner,route,3);
+        mvc.perform(post(retry+"/retry").session(other).with(csrf())).andExpect(status().isNotFound());
+        mvc.perform(post(retry+"/retry").session(owner).with(csrf())).andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("QUEUED")).andExpect(jsonPath("$.errorSummary").doesNotExist());
+        mvc.perform(get(retry+"/source.png").session(owner)).andExpect(content().bytes(samplePNG(4)));
+        mvc.perform(post(retry+"/run").session(owner).with(csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+        mvc.perform(post(retry+"/cancel").session(owner).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(post(retry+"/apply").session(owner).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(get(route+"/asset.png").session(owner)).andExpect(content().bytes(samplePNG(3)));
+    }
 }
 

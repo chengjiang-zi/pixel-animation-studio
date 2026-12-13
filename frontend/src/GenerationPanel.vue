@@ -3,11 +3,13 @@ import {ref,onMounted,watch} from 'vue'
 const props=defineProps({api:Function,route:String,editable:Boolean})
 const emit=defineEmits(['applied'])
 const jobs=ref([]),step=ref(16),error=ref(''),busy=ref(false)
-const statusText={QUEUED:'待执行',RUNNING:'处理中',SUCCEEDED:'已完成',FAILED:'失败'}
+const statusText={QUEUED:'待执行',RUNNING:'处理中',SUCCEEDED:'已完成',FAILED:'失败',CANCELLED:'已取消'}
 async function refresh(){jobs.value=await props.api(props.route+'/jobs')}
 async function action(fn){if(busy.value)return;busy.value=true;error.value='';try{await fn();await refresh()}catch(e){error.value=e.message}finally{busy.value=false}}
 function create(){return action(()=>props.api(props.route+'/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({step:step.value})}))}
 function run(j){return action(()=>props.api(props.route+'/jobs/'+j.id+'/run',{method:'POST'}))}
+function cancel(j){return action(()=>props.api(props.route+'/jobs/'+j.id+'/cancel',{method:'POST'}))}
+function retry(j){return action(()=>props.api(props.route+'/jobs/'+j.id+'/retry',{method:'POST'}))}
 function apply(j){if(!confirm('将结果应用到当前草稿？原始输入仍保留在任务中。'))return;return action(async()=>{await props.api(props.route+'/jobs/'+j.id+'/apply',{method:'POST'});emit('applied')})}
 function url(j,kind){return '/api'+props.route+'/jobs/'+j.id+'/'+kind+'.png'}
 onMounted(()=>action(refresh));watch(()=>props.route,()=>action(refresh))
@@ -20,7 +22,8 @@ onMounted(()=>action(refresh));watch(()=>props.route,()=>action(refresh))
 <p v-if="error" role="alert">{{error}}</p>
 <article v-for="j in jobs" :key="j.id"><h4>#{{j.id}} · {{statusText[j.status]||j.status}} · 步长 {{j.parameters}}</h4>
 <p v-if="j.errorSummary">{{j.errorSummary}}</p>
-<button v-if="j.status==='QUEUED' && editable" :disabled="busy" @click="run(j)">执行</button>
+<div v-if="j.status==='QUEUED' && editable" class="actions"><button :disabled="busy" @click="run(j)">执行</button><button :disabled="busy" class="secondary" @click="cancel(j)">取消任务</button></div>
+<button v-if="j.status==='FAILED' && editable" :disabled="busy" class="secondary" @click="retry(j)">重新排队</button>
 <div v-if="j.status==='SUCCEEDED'" class="comparison"><figure><img :src="url(j,'source')" alt="任务原始精灵表"><figcaption>原始输入</figcaption></figure><figure><img :src="url(j,'result')" alt="处理结果精灵表"><figcaption>处理结果</figcaption></figure></div>
 <div v-if="j.status==='SUCCEEDED'"><a :href="url(j,'result')" download>下载结果</a> <button v-if="editable" :disabled="busy" @click="apply(j)">应用到草稿</button></div>
 </article></section>

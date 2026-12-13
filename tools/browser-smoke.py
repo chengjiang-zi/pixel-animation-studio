@@ -119,6 +119,11 @@ def workflow(base, password):
                 job.get_by_role("button",name="执行",exact=True).click()
                 expect(job.get_by_role("button",name="应用到草稿")).to_be_visible()
                 return job
+            card.get_by_role("button",name="创建任务").click()
+            cancelled=card.locator(".jobs article").first
+            cancelled.get_by_role("button",name="取消任务").click()
+            expect(cancelled.get_by_text("已取消",exact=False)).to_be_visible()
+            expect(cancelled.get_by_role("button",name="执行",exact=True)).to_have_count(0)
             old=create_run()
             expect(old.get_by_alt_text("任务原始精灵表")).to_be_visible()
             upload(card,b)

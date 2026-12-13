@@ -34,3 +34,6 @@
 ## 12月12日 Godot 原生导出
 - 29/29 JUnit + MockMvc 通过，Service LINE 252/265（95.09%）。Godot 4.7.2 无界面实际导入 API 生成的 SpriteFrames ZIP，四帧图集区域正确，时长 80/160/100/60 ms，总计 400 ms，原图字节不变。非真实用户美术，未验证其他版本。
 - 浏览器验收：实际 Chromium Headless + Vue/Vite + Spring Boot/Tomcat/H2，三个隔离会话完成角色分配、上传两份 576×144 合成精灵表、拒绝旧结果、应用新结果、审核与新增版本、验证旧版本 PNG，从界面下载 ZIP 检查四帧顺序和 80/160/100/60 ms。命令及答辩路径见 docs/browser-acceptance.md。MySQL、Maven 标准生命周期仍待验收。
+
+## 12月13日任务状态
+- 30/30 JUnit/MockMvc 通过（备用脚本），Service LINE 263/278（94.60%），Vue build 通过。取消待执行、禁止再次运行、模拟已失败状态后重试、历史输入保留、旧草稿防覆盖和跨用户授权有断言。真实 Chromium 再跑核心流程并点过取消；失败状态通过测试数据库模拟，不是实际处理中强杀。

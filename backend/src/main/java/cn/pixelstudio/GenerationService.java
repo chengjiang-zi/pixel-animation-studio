@@ -27,7 +27,10 @@ public class GenerationService {
         return jdbc.query("SELECT id,status,parameters,error_summary FROM generation_jobs WHERE animation_id=? ORDER BY id DESC",(r,n)->new Job(r.getLong(1),r.getString(2),r.getString(3),r.getString(4)),animation);
     }
     private Job get(String owner,long project,long animation,long job){
-        return list(owner,project,animation).stream().filter(j->j.id()==job).findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        animations.get(owner,project,animation);
+        return jdbc.query("SELECT id,status,parameters,error_summary FROM generation_jobs WHERE id=? AND animation_id=?",
+            (r,n)->new Job(r.getLong(1),r.getString(2),r.getString(3),r.getString(4)),job,animation).stream().findFirst()
+            .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
     private Snapshot snapshot(long job){
         return jdbc.queryForObject("SELECT source_png,result_png,cell_width,cell_height,columns_count,durations FROM generation_job_assets WHERE job_id=?",
@@ -42,6 +45,20 @@ public class GenerationService {
         jdbc.update(c->{var s=c.prepareStatement("INSERT INTO generation_jobs(animation_id,parameters) VALUES (?,?)",new String[]{"id"});s.setLong(1,animation);s.setString(2,Integer.toString(step));return s;},keys);
         long job=keys.getKey().longValue();
         jdbc.update("INSERT INTO generation_job_assets(job_id,source_png,cell_width,cell_height,columns_count,durations) SELECT ?,png,cell_width,cell_height,columns_count,durations FROM animation_assets WHERE animation_id=?",job,animation);
+        return get(owner,project,animation,job);
+    }
+    public Job cancel(String owner,long project,long animation,long job){
+        get(owner,project,animation,job);
+        if(jdbc.update("UPDATE generation_jobs SET status='CANCELLED' WHERE id=? AND animation_id=? AND status='QUEUED'",job,animation)!=1)
+            throw conflict("Only queued tasks can be cancelled");
+        return get(owner,project,animation,job);
+    }
+    @Transactional public Job retry(String owner,long project,long animation,long job){
+        get(owner,project,animation,job);
+        String status=jdbc.queryForObject("SELECT status FROM animations WHERE id=? FOR UPDATE",String.class,animation);
+        if(!"DRAFT".equals(status))throw conflict("Only draft tasks may be retried");
+        if(jdbc.update("UPDATE generation_jobs SET status='QUEUED',error_summary=NULL WHERE id=? AND animation_id=? AND status='FAILED'",job,animation)!=1)
+            throw conflict("Only failed tasks can be retried");
         return get(owner,project,animation,job);
     }
     // Deliberate, explicit start. Processing occurs outside the short claim transaction.
