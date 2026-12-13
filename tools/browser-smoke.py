@@ -2,6 +2,7 @@
 Requires Java 21, direct-test compilation, frontend npm ci, and Python Playwright.
 Run playwright install chromium, or set PIXEL_CHROMIUM to an existing executable.
 """
+import argparse
 import contextlib
 import io
 import json
@@ -162,14 +163,23 @@ def workflow(base, password):
             browser.close()
 
 if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--jar",type=Path,help="test an already built -Pdemo JAR instead of Vite + direct-test classes")
+    args=parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="pixel-browser-") as folder:
         tmp=Path(folder); backend,frontend=free_port(),free_port()
         base=f"http://127.0.0.1:{frontend}"; api=f"http://127.0.0.1:{backend}"
         password="Smoke"+secrets.token_hex(10)+"1"
         env=dict(os.environ,DB_URL="jdbc:h2:mem:browser;MODE=MySQL;DB_CLOSE_DELAY=-1",DB_USER="sa",DB_PASSWORD="",
                  PIXEL_ADMIN_USERNAME="smokeadmin",PIXEL_ADMIN_PASSWORD=password,PIXEL_BACKEND_URL=api)
-        java=["java","-cp",os.pathsep.join(["backend/target/direct-test/main","backend/src/main/resources",".local-deps/*"]),
-              "cn.pixelstudio.PixelStudioApplication",f"--server.port={backend}","--server.address=127.0.0.1"]
-        vite=["node","node_modules/vite/bin/vite.js","--host","127.0.0.1","--port",str(frontend),"--strictPort"]
-        with server(java,ROOT,env,api+"/api/health",tmp/"backend.log"),server(vite,ROOT/"frontend",env,base,tmp/"frontend.log"):
-            workflow(base,password)
+        listen=[f"--server.port={backend}","--server.address=127.0.0.1"]
+        if args.jar:
+            java=["java","-jar",str(args.jar.resolve()),*listen]
+            with server(java,tmp,env,api+"/api/health",tmp/"backend.log"):
+                workflow(api,password)
+        else:
+            java=["java","-cp",os.pathsep.join(["backend/target/direct-test/main","backend/src/main/resources",".local-deps/*"]),
+                  "cn.pixelstudio.PixelStudioApplication",*listen]
+            vite=["node","node_modules/vite/bin/vite.js","--host","127.0.0.1","--port",str(frontend),"--strictPort"]
+            with server(java,ROOT,env,api+"/api/health",tmp/"backend.log"),server(vite,ROOT/"frontend",env,base,tmp/"frontend.log"):
+                workflow(base,password)

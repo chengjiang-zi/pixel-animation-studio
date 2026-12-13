@@ -29,6 +29,7 @@ public class SecurityConfig {
     }
     @Bean SecurityFilterChain filterChain(HttpSecurity http,JdbcTemplate jdbc,com.fasterxml.jackson.databind.ObjectMapper mapper) throws Exception {
         http.authorizeHttpRequests(a -> a
+            .requestMatchers(org.springframework.http.HttpMethod.GET,"/","/index.html","/assets/**","/favicon.ico").permitAll()
             .requestMatchers("/api/health","/api/csrf","/api/register","/api/login").permitAll()
             .requestMatchers("/api/reviews","/api/reviews/**").hasAuthority("ANIMATION_REVIEW")
             .requestMatchers("/api/admin/**").hasAuthority("RBAC_ADMIN")

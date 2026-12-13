@@ -15,3 +15,5 @@
 
 ## 实测范围
 2026-12-12 使用实际 Chromium、Vue/Vite、Spring Boot/Tomcat 和一次性 H2，通过上面的浏览器链路：分配角色、独立登录、上传、拒绝旧结果、应用新结果、审核、下一版编辑、原审核 PNG 保持不变、实际下载 ZIP 并验证内容。此结果不代表 MySQL、Maven 生命周期或全部 UI 用例已验收。
+
+同一验收也可用实际部署入口执行：先按 [验收启动指南](teacher-start.md) 构建单 JAR，再运行 `python tools/browser-smoke.py --jar backend/target/pixel-studio-0.1.0-SNAPSHOT.jar`，不启动 Vite 或依赖备用编译缓存。

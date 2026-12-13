@@ -37,3 +37,6 @@
 
 ## 12月13日任务状态
 - 30/30 JUnit/MockMvc 通过（备用脚本），Service LINE 263/278（94.60%），Vue build 通过。取消待执行、禁止再次运行、模拟已失败状态后重试、历史输入保留、旧草稿防覆盖和跨用户授权有断言。真实 Chromium 再跑核心流程并点过取消；失败状态通过测试数据库模拟，不是实际处理中强杀。
+- Maven 标准验收：JDK 21.0.13.1 + Maven 3.9.11，`mvn -f backend/pom.xml clean verify` 与 `-Pdemo clean verify` 均通过，30 项测试、0 失败，Service LINE 266/281 = 94.66%，JaCoCo 60% 检查通过。初次失败的 Mockito 动态连接已改为 Surefire 显式静态 agent。
+- 演示包：Node.js 24.24.0 生产前端打入 JAR；使用 `python tools/browser-smoke.py --jar backend/target/pixel-studio-0.1.0-SNAPSHOT.jar` 以真实 Chromium 验证单进程启动、三角色、任务取消、素材与审核、版本及 ZIP 下载。该路径使用 H2，不是 MySQL 验收；未在老师的机器上运行。
+- 冷启动复测：复制干净源码，不带 target、dist、node_modules、备用依赖；新建空 npm/Maven 缓存。工具已提前安装、官方仓库网络可达时，从 npm ci 到打包、运行并通过整条浏览器验收实测 59 秒。此为本云端样本，不包含首次安装 JDK/Node/Maven 或获取私有仓库授权。
