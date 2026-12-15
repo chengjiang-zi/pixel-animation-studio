@@ -40,3 +40,6 @@
 - Maven 标准验收：JDK 21.0.13.1 + Maven 3.9.11，`mvn -f backend/pom.xml clean verify` 与 `-Pdemo clean verify` 均通过，30 项测试、0 失败，Service LINE 266/281 = 94.66%，JaCoCo 60% 检查通过。初次失败的 Mockito 动态连接已改为 Surefire 显式静态 agent。
 - 演示包：Node.js 24.24.0 生产前端打入 JAR；使用 `python tools/browser-smoke.py --jar backend/target/pixel-studio-0.1.0-SNAPSHOT.jar` 以真实 Chromium 验证单进程启动、三角色、任务取消、素材与审核、版本及 ZIP 下载。该路径使用 H2，不是 MySQL 验收；未在老师的机器上运行。
 - 冷启动复测：复制干净源码，不带 target、dist、node_modules、备用依赖；新建空 npm/Maven 缓存。工具已提前安装、官方仓库网络可达时，从 npm ci 到打包、运行并通过整条浏览器验收实测 59 秒。此为本云端样本，不包含首次安装 JDK/Node/Maven 或获取私有仓库授权。
+
+## 2026-12-15：单 JAR 文件数据库重启
+`mvn -o -f backend/pom.xml -Pdemo clean verify`（预热本机依赖）重新通过，30 项测试、Service LINE 266/281。使用 `python tools/browser-smoke.py --jar backend/target/pixel-studio-0.1.0-SNAPSHOT.jar --restart`，实际启动两个先后运行的 Java 21 进程和 Chromium。第一个完成三角色审批、改版和导出；第二个未提供管理员初始化凭据，使用同一临时 H2 文件重新登录，验证审核员进入工作台但访问权限管理接口返回 403、已通过的 PNG 字节不变、ZIP 帧顺序与 80/160/100/60 ms 保留。不是 Windows 手工验收或 MySQL 实库测试。

@@ -153,30 +153,68 @@ def workflow(base, password):
             assert download(reviewer,item.get_by_role("link",name="下载原 PNG"))==quantized
             approved=creator.locator("article").filter(has=creator.get_by_role("heading",name="待机",exact=True)).filter(has_text="APPROVED")
             bundle=download(creator,approved.get_by_role("link",name="导出帧 ZIP"))
-            with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
-                manifest=json.loads(archive.read("animation.json"))
-                assert [x["duration_ms"] for x in manifest["frames"]]==[80,160,100,60]
-                assert [x["file"] for x in manifest["frames"]]==[f"frames/{i:03d}.png" for i in range(4)]
-                assert archive.read("sheet.png")==quantized
+            check_bundle(bundle,quantized)
             print("PASS: actual browser administration, upload, stale result refusal, review, revision and timed ZIP")
+            return quantized
+        finally:
+            browser.close()
+
+def check_bundle(bundle, expected_sheet):
+    with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
+        manifest=json.loads(archive.read("animation.json"))
+        assert [x["duration_ms"] for x in manifest["frames"]]==[80,160,100,60]
+        assert [x["file"] for x in manifest["frames"]]==[f"frames/{i:03d}.png" for i in range(4)]
+        assert archive.read("sheet.png")==expected_sheet
+        for frame in manifest["frames"]:
+            assert archive.read(frame["file"]).startswith(b"\x89PNG")
+
+def verify_restart(base, password, expected_sheet):
+    with sync_playwright() as playwright:
+        browser=playwright.chromium.launch(executable_path=os.environ.get("PIXEL_CHROMIUM"))
+        try:
+            reviewer, creator = [browser.new_context(accept_downloads=True).new_page() for _ in range(2)]
+            reviewer.goto(base)
+            credentials(reviewer,"smokereview",password,"登录")
+            expect(reviewer.get_by_role("heading",name="审核工作台")).to_be_visible()
+            assert reviewer.request.get(base+"/api/admin/users").status==403
+            item=reviewer.locator("article").filter(has=reviewer.get_by_role("heading",name="余因演示 / 待机"))
+            expect(item.get_by_text("APPROVED",exact=False)).to_be_visible()
+            assert download(reviewer,item.get_by_role("link",name="下载原 PNG"))==expected_sheet
+            creator.goto(base)
+            credentials(creator,"smokecreator",password,"登录")
+            creator.get_by_role("button",name="动画",exact=True).click()
+            approved=creator.locator("article").filter(has=creator.get_by_role("heading",name="待机",exact=True)).filter(has_text="APPROVED")
+            check_bundle(download(creator,approved.get_by_role("link",name="导出帧 ZIP")),expected_sheet)
+            print("PASS: new packaged JVM retains reviewer role, approved PNG bytes and ordered ZIP timings")
         finally:
             browser.close()
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jar",type=Path,help="test an already built -Pdemo JAR instead of Vite + direct-test classes")
+    parser.add_argument("--restart",action="store_true",help="restart the packaged JAR against disposable file-backed H2")
     args=parser.parse_args()
+    if args.restart and not args.jar:
+        parser.error("--restart requires --jar")
     with tempfile.TemporaryDirectory(prefix="pixel-browser-") as folder:
         tmp=Path(folder); backend,frontend=free_port(),free_port()
         base=f"http://127.0.0.1:{frontend}"; api=f"http://127.0.0.1:{backend}"
         password="Smoke"+secrets.token_hex(10)+"1"
         env=dict(os.environ,DB_URL="jdbc:h2:mem:browser;MODE=MySQL;DB_CLOSE_DELAY=-1",DB_USER="sa",DB_PASSWORD="",
                  PIXEL_ADMIN_USERNAME="smokeadmin",PIXEL_ADMIN_PASSWORD=password,PIXEL_BACKEND_URL=api)
+        if args.restart:
+            env["DB_URL"]=f"jdbc:h2:file:{(tmp / 'demo').as_posix()};MODE=MySQL"
         listen=[f"--server.port={backend}","--server.address=127.0.0.1"]
         if args.jar:
             java=["java","-jar",str(args.jar.resolve()),*listen]
             with server(java,tmp,env,api+"/api/health",tmp/"backend.log"):
-                workflow(api,password)
+                expected_sheet=workflow(api,password)
+            if args.restart:
+                assert (tmp/"demo.mv.db").is_file()
+                # Do not reseed a replacement user in the second process.
+                second_env={k:v for k,v in env.items() if k not in ("PIXEL_ADMIN_USERNAME","PIXEL_ADMIN_PASSWORD")}
+                with server(java,tmp,second_env,api+"/api/health",tmp/"backend-restart.log"):
+                    verify_restart(api,password,expected_sheet)
         else:
             java=["java","-cp",os.pathsep.join(["backend/target/direct-test/main","backend/src/main/resources",".local-deps/*"]),
                   "cn.pixelstudio.PixelStudioApplication",*listen]

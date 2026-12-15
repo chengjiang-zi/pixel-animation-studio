@@ -1,6 +1,6 @@
 # 验收启动：一个 JAR，浏览器一个入口
 
-这是 H2 单机演示；不需要安装 MySQL 或启动第二个 Node 进程。首次构建需要能下载 Maven 和 npm 依赖。需要 JDK 21、Maven 3.9、Node.js 22 或 24 和项目私有仓库访问权限。使用功能分支 `feat/project-foundation` 的源码。
+这是 H2 单机演示；不需要安装 MySQL 或启动第二个 Node 进程。首次构建需要能下载 Maven 和 npm 依赖。需要 JDK 21、Maven 3.9、Node.js 22 或 24 和项目私有仓库访问权限。请打开[功能分支 feat/project-foundation](https://github.com/chengjiang-zi/pixel-animation-studio/tree/feat/project-foundation)。默认 main 不是验收版本。已有克隆时执行 `git fetch origin` 和 `git switch feat/project-foundation`；如果本地没有该分支，执行 `git switch --track origin/feat/project-foundation`。
 
 ## 构建
 在仓库根目录执行（PowerShell、bash 均可逐行运行）：
@@ -15,7 +15,7 @@ mvn -f backend/pom.xml -Pdemo clean verify
 
 `-Pdemo` 将上一步的生产前端打进 JAR。若前端没有页面，先确认 `frontend/dist/index.html` 已生成再打包。不需要从仓库提交 dist、node_modules、数据库或打包产物。只检查后端可用 `mvn -f backend/pom.xml clean verify`。
 
-## 首次启动（Windows PowerShell 7+）
+## 首次启动（PowerShell 7.1+）
 在仓库根目录执行，密码使用自己选的 12–60 位英文字母和数字组合，不写进仓库或命令历史：
 
 ```powershell
@@ -28,8 +28,10 @@ macOS/Linux 可用 `export PIXEL_ADMIN_USERNAME=demo_admin`、`read -rsp '设置
 
 ## 验收账户和演示
 1. 管理员：用刚设置的账号登录，打开权限管理，建独立审核账户。保存角色时去掉创作者，只勾选审核员。
-2. 创作者：用另一窗口自行注册，建立项目和动画；上传 PNG，运行并应用处理结果，再提交审核。
+2. 创作者：用独立会话自行注册，建立项目和动画；上传 PNG，运行并应用处理结果，再提交审核。
 3. 审核员：用独立浏览器会话登录，打开审核工作台，核对图与时长并通过。回创作者打开已审核版本，下载 ZIP 或创建下一版。
+
+三个角色用不同浏览器会话，例如 Chrome 普通窗口、一个 Chrome 无痕窗口和 Edge 普通窗口；多个 Chrome 无痕窗口仍会共享会话。重启必须从同一目录运行，避免打开另一套相对路径的数据库。
 
 [完整五分钟流程](browser-acceptance.md) | [实测记录](runtime-verification.md)。这条启动路径使用 H2，不等同于 MySQL 验收。正式验收前需确认老师能访问私有仓库和功能分支，个人信息仅按课程要求在授权的私有材料中补齐。
 
