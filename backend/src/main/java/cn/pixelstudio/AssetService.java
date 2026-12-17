@@ -54,7 +54,7 @@ public class AssetService {
         String timing=String.join(",",durations.stream().map(String::valueOf).toList());
         jdbc.update("DELETE FROM animation_assets WHERE animation_id=?",id);
         jdbc.update("INSERT INTO animation_assets(animation_id,png,cell_width,cell_height,columns_count,durations) VALUES (?,?,?,?,?,?)",id,png,width,height,columns,timing);
-        jdbc.update("UPDATE animations SET frame_count=? WHERE id=?",durations.size(),id);
+        jdbc.update("UPDATE animations SET frame_count=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",durations.size(),id);
         return describe(new Stored(png,width,height,columns,timing));
     }
     public Asset metadata(String owner,long project,long id){animations.get(owner,project,id);return describe(stored(id));}

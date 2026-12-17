@@ -37,7 +37,7 @@ public class ProjectService {
         return jdbc.query("SELECT id,name,description FROM projects WHERE id=? AND owner_id=?",(r,n)->new Project(r.getLong(1),r.getString(2),r.getString(3)),id,owner(username)).stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
     public Project update(String username,long id,String name,String description) {
-        if(jdbc.update("UPDATE projects SET name=?,description=? WHERE id=? AND owner_id=?",name,description,id,owner(username))==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if(jdbc.update("UPDATE projects SET name=?,description=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND owner_id=?",name,description,id,owner(username))==0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         return new Project(id,name,description);
     }
     public void delete(String username,long id) {

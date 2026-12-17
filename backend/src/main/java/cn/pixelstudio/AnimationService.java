@@ -38,7 +38,7 @@ public class AnimationService {
         get(user,projectId,id);
         jdbc.queryForObject("SELECT id FROM animations WHERE id=? FOR UPDATE",Long.class,id);
         if(jdbc.queryForObject("SELECT COUNT(*) FROM animation_assets WHERE animation_id=?",Integer.class,id)>0) frameCount=get(user,projectId,id).frameCount();
-        if(jdbc.update("UPDATE animations SET name=?,frame_count=?,fps=? WHERE id=? AND project_id=? AND status='DRAFT'",name,frameCount,fps,id,projectId)==0)
+        if(jdbc.update("UPDATE animations SET name=?,frame_count=?,fps=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND project_id=? AND status='DRAFT'",name,frameCount,fps,id,projectId)==0)
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Only drafts can be edited");
         return get(user,projectId,id);
     }

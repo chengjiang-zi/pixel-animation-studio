@@ -43,3 +43,9 @@
 
 ## 2026-12-15：单 JAR 文件数据库重启
 `mvn -o -f backend/pom.xml -Pdemo clean verify`（预热本机依赖）重新通过，30 项测试、Service LINE 266/281。使用 `python tools/browser-smoke.py --jar backend/target/pixel-studio-0.1.0-SNAPSHOT.jar --restart`，实际启动两个先后运行的 Java 21 进程和 Chromium。第一个完成三角色审批、改版和导出；第二个未提供管理员初始化凭据，使用同一临时 H2 文件重新登录，验证审核员进入工作台但访问权限管理接口返回 403、已通过的 PNG 字节不变、ZIP 帧顺序与 80/160/100/60 ms 保留。不是 Windows 手工验收或 MySQL 实库测试。
+
+## 2026-12-17：业务更新时间与旧库升级
+- 项目、动画、处理任务新增 `updated_at`。原数据缺少更新时间时，以原 `created_at` 回填，这不等于恢复历史修改日期。审批、素材上传和成功应用结果计入动画更新；任务执行和过期结果拒绝不改动画的更新时间。
+- JDK 21 + Maven `-Pdemo clean verify`（离线预热依赖）：30 项测试、0 失败；Service LINE 267/282 = 94.68%，JaCoCo 门槛通过。
+- 升级演练：用旧 JAR 新建独立 H2 文件数据库；关停后写入测试数据，再用新版单 JAR 启动两次。验证三张表回填、重启不覆盖已更改的时间、关联记录保留、新项目可用默认时间写入。复现：`python tools/timestamp-upgrade-smoke.py --legacy OLD.jar --current NEW.jar --h2 h2-2.3.232.jar`。不要拿正在使用的数据库做升级演练。
+- Chromium 重跑三角色、陈旧结果拒绝、审核与多帧导出；第二 JVM 保留审核权限和批准版本的 PNG/ZIP 帧时长。未验证 MySQL 实库升级、Windows 或打包浏览器的退出登录流程。

@@ -20,6 +20,17 @@ class FoundationTest {
     @Autowired ObjectMapper json;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired org.springframework.security.crypto.password.PasswordEncoder encoder;
+    private static final java.sql.Timestamp OLD = java.sql.Timestamp.valueOf("2001-01-01 00:00:00");
+    private java.sql.Timestamp timestamp(String table,String column,long id) {
+        return jdbc.queryForObject("SELECT "+column+" FROM "+table+" WHERE id=?",java.sql.Timestamp.class,id);
+    }
+    private void markOld(String table,long id) {
+        jdbc.update("UPDATE "+table+" SET created_at=?,updated_at=? WHERE id=?",OLD,OLD,id);
+    }
+    private void assertUpdated(String table,long id) {
+        assertEquals(OLD,timestamp(table,"created_at",id));
+        assertTrue(timestamp(table,"updated_at",id).after(OLD));
+    }
     private void register(String name) throws Exception {
         mvc.perform(post("/api/register").with(csrf()).contentType("application/json")
             .content(json.writeValueAsString(java.util.Map.of("username",name,"password","test1234")))).andExpect(status().isCreated());
@@ -48,8 +59,10 @@ class FoundationTest {
         long id=json.readTree(result.getResponse().getContentAsString()).get("id").asLong();
         mvc.perform(get("/api/projects/"+id).session(alice)).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Idle"));
         mvc.perform(get("/api/projects/"+id).session(bob)).andExpect(status().isNotFound());
+        markOld("projects",id);
         mvc.perform(put("/api/projects/"+id).session(alice).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Run\",\"description\":\"Updated\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Run"));
+        assertUpdated("projects",id);
         mvc.perform(delete("/api/projects/"+id).session(bob).with(csrf())).andExpect(status().isNotFound());
         mvc.perform(delete("/api/projects/"+id).session(alice).with(csrf())).andExpect(status().isNoContent());
         mvc.perform(get("/api/projects/"+id).session(alice)).andExpect(status().isNotFound());
@@ -73,8 +86,10 @@ class FoundationTest {
         long aid=json.readTree(animation.getResponse().getContentAsString()).get("id").asLong();
         mvc.perform(get(route).session(owner)).andExpect(status().isOk()).andExpect(jsonPath("$[0].frameCount").value(8));
         mvc.perform(get(route+"/"+aid).session(other)).andExpect(status().isNotFound());
+        markOld("animations",aid);
         mvc.perform(put(route+"/"+aid).session(owner).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Run\",\"frameCount\":10,\"fps\":20}")).andExpect(status().isOk()).andExpect(jsonPath("$.fps").value(20));
+        assertUpdated("animations",aid);
         mvc.perform(delete("/api/projects/"+pid).session(owner).with(csrf())).andExpect(status().isConflict());
         mvc.perform(delete(route+"/"+aid).session(other).with(csrf())).andExpect(status().isNotFound());
         mvc.perform(delete(route+"/"+aid).session(owner).with(csrf())).andExpect(status().isNoContent());
@@ -310,20 +325,28 @@ class FoundationTest {
         var q=mvc.perform(post(jobs).session(owner).with(csrf()).contentType("application/json").content("{\"step\":32}")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("QUEUED")).andReturn();
         long jid=json.readTree(q.getResponse().getContentAsString()).get("id").asLong();String job=jobs+"/"+jid;
         mvc.perform(get(jobs).session(other)).andExpect(status().isNotFound());
+        markOld("animations",aid);
         uploadAsset(owner,route,3);
+        assertUpdated("animations",aid);
+        markOld("animations",aid);
+        markOld("generation_jobs",jid);
         mvc.perform(get(job+"/source.png").session(owner)).andExpect(content().bytes(samplePNG(4)));
         mvc.perform(get(job+"/source.png").session(other)).andExpect(status().isNotFound());
         mvc.perform(post(job+"/run").session(owner).with(csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+        assertUpdated("generation_jobs",jid);
+        assertEquals(OLD,timestamp("animations","updated_at",aid));
         byte[] png=mvc.perform(get(job+"/result.png").session(owner)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         var img=javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(png));
         assertEquals(8,img.getWidth());assertEquals(0xff204060,img.getRGB(0,0));assertEquals(0x80204060,img.getRGB(1,0));assertEquals(0,img.getRGB(0,1)>>>24);
         mvc.perform(post(job+"/apply").session(owner).with(csrf())).andExpect(status().isConflict());
+        assertEquals(OLD,timestamp("animations","updated_at",aid));
         mvc.perform(get(route+"/asset.png").session(owner)).andExpect(content().bytes(samplePNG(3)));
         mvc.perform(post(job+"/run").session(owner).with(csrf())).andExpect(status().isConflict());
         var q2=mvc.perform(post(jobs).session(owner).with(csrf()).contentType("application/json").content("{\"step\":32}")).andExpect(status().isCreated()).andReturn();
         long jid2=json.readTree(q2.getResponse().getContentAsString()).get("id").asLong();
         mvc.perform(post(jobs+"/"+jid2+"/run").session(owner).with(csrf())).andExpect(jsonPath("$.status").value("SUCCEEDED"));
         mvc.perform(post(jobs+"/"+jid2+"/apply").session(owner).with(csrf())).andExpect(status().isNoContent());
+        assertUpdated("animations",aid);
         byte[] actual=mvc.perform(get(route+"/asset.png").session(owner)).andReturn().getResponse().getContentAsByteArray();
         assertEquals(0xff204060,javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(actual)).getRGB(0,0));
     }

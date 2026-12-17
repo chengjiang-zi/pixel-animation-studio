@@ -23,7 +23,7 @@ public class ReviewService {
         jdbc.queryForObject("SELECT id FROM animations WHERE id=? FOR UPDATE",Long.class,id);
         if(jdbc.queryForObject("SELECT COUNT(*) FROM animation_assets WHERE animation_id=?",Integer.class,id)==0) throw new ResponseStatusException(HttpStatus.CONFLICT,"Animation must have frames");
         if(reviewers(owner).stream().noneMatch(r->r.id()==reviewer)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid reviewer");
-        if(jdbc.update("UPDATE animations SET status='IN_REVIEW',reviewer_id=?,review_note=NULL WHERE id=? AND project_id=? AND status='DRAFT'",reviewer,id,project)==0)
+        if(jdbc.update("UPDATE animations SET status='IN_REVIEW',reviewer_id=?,review_note=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND project_id=? AND status='DRAFT'",reviewer,id,project)==0)
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Only drafts can be submitted");
         return animations.get(owner,project,id);
     }
@@ -34,7 +34,7 @@ public class ReviewService {
     @Transactional public void decide(String reviewer,long id,boolean approve,String note){
         var review=queue(reviewer).stream().filter(r->r.id()==id).findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
         if(!approve && note.isBlank())throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Rejection requires feedback");
-        if(!review.status().equals("IN_REVIEW")||jdbc.update("UPDATE animations SET status=?,review_note=? WHERE id=? AND status='IN_REVIEW' AND reviewer_id=(SELECT id FROM users WHERE username=?)",approve?"APPROVED":"REJECTED",note,id,reviewer)==0)
+        if(!review.status().equals("IN_REVIEW")||jdbc.update("UPDATE animations SET status=?,review_note=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='IN_REVIEW' AND reviewer_id=(SELECT id FROM users WHERE username=?)",approve?"APPROVED":"REJECTED",note,id,reviewer)==0)
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Review already decided");
     }
     @Transactional public AnimationService.Animation revise(String owner,long project,long id){

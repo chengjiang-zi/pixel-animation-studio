@@ -49,7 +49,7 @@ public class GenerationService {
     }
     public Job cancel(String owner,long project,long animation,long job){
         get(owner,project,animation,job);
-        if(jdbc.update("UPDATE generation_jobs SET status='CANCELLED' WHERE id=? AND animation_id=? AND status='QUEUED'",job,animation)!=1)
+        if(jdbc.update("UPDATE generation_jobs SET status='CANCELLED',updated_at=CURRENT_TIMESTAMP WHERE id=? AND animation_id=? AND status='QUEUED'",job,animation)!=1)
             throw conflict("Only queued tasks can be cancelled");
         return get(owner,project,animation,job);
     }
@@ -57,23 +57,23 @@ public class GenerationService {
         get(owner,project,animation,job);
         String status=jdbc.queryForObject("SELECT status FROM animations WHERE id=? FOR UPDATE",String.class,animation);
         if(!"DRAFT".equals(status))throw conflict("Only draft tasks may be retried");
-        if(jdbc.update("UPDATE generation_jobs SET status='QUEUED',error_summary=NULL WHERE id=? AND animation_id=? AND status='FAILED'",job,animation)!=1)
+        if(jdbc.update("UPDATE generation_jobs SET status='QUEUED',error_summary=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=? AND animation_id=? AND status='FAILED'",job,animation)!=1)
             throw conflict("Only failed tasks can be retried");
         return get(owner,project,animation,job);
     }
     // Deliberate, explicit start. Processing occurs outside the short claim transaction.
     public Job run(String owner,long project,long animation,long job){
         var item=get(owner,project,animation,job);
-        if(jdbc.update("UPDATE generation_jobs SET status='RUNNING' WHERE id=? AND animation_id=? AND status='QUEUED'",job,animation)==0)throw conflict("Job is not queued");
+        if(jdbc.update("UPDATE generation_jobs SET status='RUNNING',updated_at=CURRENT_TIMESTAMP WHERE id=? AND animation_id=? AND status='QUEUED'",job,animation)==0)throw conflict("Job is not queued");
         try {
             Snapshot s=snapshot(job);
             byte[] output=quantize(s.source(),Integer.parseInt(item.parameters()));
             tx.executeWithoutResult(t->{
-                if(jdbc.update("UPDATE generation_jobs SET status='SUCCEEDED' WHERE id=? AND status='RUNNING'",job)!=1)throw conflict("Job changed");
+                if(jdbc.update("UPDATE generation_jobs SET status='SUCCEEDED',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='RUNNING'",job)!=1)throw conflict("Job changed");
                 jdbc.update("UPDATE generation_job_assets SET result_png=? WHERE job_id=?",output,job);
             });
         }catch(Exception e){
-            jdbc.update("UPDATE generation_jobs SET status='FAILED',error_summary='Image processing failed' WHERE id=? AND status='RUNNING'",job);
+            jdbc.update("UPDATE generation_jobs SET status='FAILED',error_summary='Image processing failed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='RUNNING'",job);
         }
         return get(owner,project,animation,job);
     }
@@ -108,5 +108,6 @@ public class GenerationService {
            (r,n)->new Snapshot(r.getBytes(1),null,r.getInt(2),r.getInt(3),r.getInt(4),r.getString(5)),animation);
         if(!Arrays.equals(s.source(),current.source())||s.width()!=current.width()||s.height()!=current.height()||s.columns()!=current.columns()||!s.durations().equals(current.durations()))throw conflict("Draft changed since job was queued");
         jdbc.update("UPDATE animation_assets SET png=? WHERE animation_id=?",s.result(),animation);
+        jdbc.update("UPDATE animations SET updated_at=CURRENT_TIMESTAMP WHERE id=?",animation);
     }
 }
