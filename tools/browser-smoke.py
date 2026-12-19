@@ -130,7 +130,7 @@ def workflow(base, password):
             upload(card,b)
             old.get_by_role("button",name="应用到草稿").click()
             expect(card.get_by_role("alert")).to_contain_text("Draft changed")
-            assert download(creator,card.get_by_role("link",name="下载原 PNG"))==b
+            assert download(creator,card.get_by_role("link",name="下载此版本 PNG"))==b
             fresh=create_run()
             quantized=download(creator,fresh.get_by_role("link",name="下载结果"))
             assert quantized!=b and quantized.startswith(b"\x89PNG")
@@ -150,7 +150,7 @@ def workflow(base, password):
             creator.get_by_role("button",name="动画",exact=True).click()
             creator.get_by_role("button",name="创建下一版本").click()
             upload(draft(),a)
-            assert download(reviewer,item.get_by_role("link",name="下载原 PNG"))==quantized
+            assert download(reviewer,item.get_by_role("link",name="下载此版本 PNG"))==quantized
             approved=creator.locator("article").filter(has=creator.get_by_role("heading",name="待机",exact=True)).filter(has_text="APPROVED")
             bundle=download(creator,approved.get_by_role("link",name="导出帧 ZIP"))
             check_bundle(bundle,quantized)
@@ -179,7 +179,7 @@ def verify_restart(base, password, expected_sheet):
             assert reviewer.request.get(base+"/api/admin/users").status==403
             item=reviewer.locator("article").filter(has=reviewer.get_by_role("heading",name="余因演示 / 待机"))
             expect(item.get_by_text("APPROVED",exact=False)).to_be_visible()
-            assert download(reviewer,item.get_by_role("link",name="下载原 PNG"))==expected_sheet
+            assert download(reviewer,item.get_by_role("link",name="下载此版本 PNG"))==expected_sheet
             creator.goto(base)
             credentials(creator,"smokecreator",password,"登录")
             creator.get_by_role("button",name="动画",exact=True).click()
