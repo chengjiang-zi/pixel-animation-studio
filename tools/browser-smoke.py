@@ -176,7 +176,16 @@ def verify_restart(base, password, expected_sheet):
             reviewer.goto(base)
             credentials(reviewer,"smokereview",password,"登录")
             expect(reviewer.get_by_role("heading",name="审核工作台")).to_be_visible()
-            assert reviewer.request.get(base+"/api/admin/users").status==403
+            current = reviewer.request.get(base+"/api/me")
+            assert current.status == 200 and current.json()["username"] == "smokereview"
+            assert reviewer.request.get(base+"/api/admin/users").status == 403
+            with reviewer.expect_response(lambda r:r.request.method=="POST" and r.url.endswith("/api/logout")) as logout:
+                reviewer.get_by_role("button", name="退出", exact=True).click()
+            assert logout.value.status == 204
+            assert reviewer.request.get(base+"/api/me").status == 401
+            credentials(reviewer,"smokereview",password,"登录")
+            expect(reviewer.get_by_role("heading",name="审核工作台")).to_be_visible()
+            print("PASS: same reviewer session 200 → 403 → UI logout 204 → 401 → relogin")
             item=reviewer.locator("article").filter(has=reviewer.get_by_role("heading",name="余因演示 / 待机"))
             expect(item.get_by_text("APPROVED",exact=False)).to_be_visible()
             assert download(reviewer,item.get_by_role("link",name="下载此版本 PNG"))==expected_sheet
