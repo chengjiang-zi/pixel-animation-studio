@@ -35,6 +35,20 @@
     <profile>
       <id>demo</id>
       <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <version>3.5.0</version>
+            <executions><execution>
+              <id>require-vue-demo</id><phase>prepare-package</phase><goals><goal>enforce</goal></goals>
+              <configuration><rules><requireFilesExist>
+                <message>Missing Vue demo. Run npm ci and npm run build in frontend before using -Pdemo.</message>
+                <files><file>${project.build.outputDirectory}/static/index.html</file></files>
+              </requireFilesExist></rules></configuration>
+            </execution></executions>
+          </plugin>
+        </plugins>
         <resources>
           <resource><directory>src/main/resources</directory></resource>
           <resource><directory>../frontend/dist</directory><targetPath>static</targetPath></resource>
