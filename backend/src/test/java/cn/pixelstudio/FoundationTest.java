@@ -351,6 +351,54 @@ class FoundationTest {
         assertEquals(0xff204060,javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(actual)).getRGB(0,0));
     }
 
+    @Test void changedOrderedDurationsInvalidateJobEvenWhenImageAndTotalMatch() throws Exception {
+        register("timingowner");
+        var owner=login("timingowner");
+        var p=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Timing\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
+        long pid=json.readTree(p.getResponse().getContentAsString()).get("id").asLong();
+        String base="/api/projects/"+pid+"/animations";
+        var a=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json")
+            .content("{\"name\":\"Idle\",\"frameCount\":4,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
+        long aid=json.readTree(a.getResponse().getContentAsString()).get("id").asLong();
+        String route=base+"/"+aid;
+        byte[] png=samplePNG(4);
+        timingAsset(owner,route,png,"80,160,100,60");
+        String oldJob=queueTimingJob(owner,route);
+        // Same PNG, layout and 400 ms total; only the order-specific durations change.
+        timingAsset(owner,route,png,"80,120,140,60");
+        markOld("animations",aid);
+        mvc.perform(post(oldJob+"/run").session(owner).with(csrf())).andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("SUCCEEDED"));
+        mvc.perform(get(oldJob+"/source.png").session(owner)).andExpect(status().isOk()).andExpect(content().bytes(png));
+        mvc.perform(get(oldJob+"/result.png").session(owner)).andExpect(status().isOk());
+        mvc.perform(post(oldJob+"/apply").session(owner).with(csrf())).andExpect(status().isConflict());
+        mvc.perform(get(route+"/asset.png").session(owner)).andExpect(content().bytes(png));
+        assertEquals(OLD,timestamp("animations","updated_at",aid));
+        String freshJob=queueTimingJob(owner,route);
+        mvc.perform(post(freshJob+"/run").session(owner).with(csrf())).andExpect(status().isOk());
+        var processed=mvc.perform(get(freshJob+"/result.png").session(owner)).andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsByteArray();
+        mvc.perform(post(freshJob+"/apply").session(owner).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(get(route+"/asset.png").session(owner)).andExpect(content().bytes(processed));
+        assertUpdated("animations",aid);
+        assertEquals("80,120,140,60",jdbc.queryForObject(
+            "SELECT durations FROM animation_assets WHERE animation_id=?",String.class,aid));
+    }
+
+    private void timingAsset(MockHttpSession owner,String route,byte[] png,String durations) throws Exception {
+        mvc.perform(multipart(route+"/asset").file(new org.springframework.mock.web.MockMultipartFile("file","sheet.png","image/png",png))
+            .session(owner).with(csrf()).param("width","2").param("height","2").param("durations",durations))
+            .andExpect(status().isOk());
+    }
+
+    private String queueTimingJob(MockHttpSession owner,String route) throws Exception {
+        String jobs=route+"/jobs";
+        var result=mvc.perform(post(jobs).session(owner).with(csrf()).contentType("application/json")
+            .content("{\"step\":32}")).andExpect(status().isCreated()).andReturn();
+        return jobs+"/"+json.readTree(result.getResponse().getContentAsString()).get("id").asLong();
+    }
+
     @Test void validationErrorsDoNotEchoCredentials() throws Exception {
         var invalid = mvc.perform(post("/api/register").with(csrf()).contentType("application/json")
             .content("{\"username\":\"errorcase\",\"password\":\"PrivateTestPhrase\"}"))

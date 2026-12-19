@@ -49,3 +49,9 @@
 - JDK 21 + Maven `-Pdemo clean verify`（离线预热依赖）：30 项测试、0 失败；Service LINE 267/282 = 94.68%，JaCoCo 门槛通过。
 - 升级演练：用旧 JAR 新建独立 H2 文件数据库；关停后写入测试数据，再用新版单 JAR 启动两次。验证三张表回填、重启不覆盖已更改的时间、关联记录保留、新项目可用默认时间写入。复现：`python tools/timestamp-upgrade-smoke.py --legacy OLD.jar --current NEW.jar --h2 h2-2.3.232.jar`。不要拿正在使用的数据库做升级演练。
 - Chromium 重跑三角色、陈旧结果拒绝、审核与多帧导出；第二 JVM 保留审核权限和批准版本的 PNG/ZIP 帧时长。未验证 MySQL 实库升级、Windows 或打包浏览器的退出登录流程。
+
+## 2026-12-19：演示交付与时序回归
+- 后端单独 `clean verify` 不依赖前端；演示构建缺少静态入口会失败并提示先 npm 构建。用预热的 npm 缓存重新安装与构建 Vue 后，JAR 内确认 `BOOT-INF/classes/static/index.html`，真实 Chromium 打开登录页并通过三角色主链路和二次启动。
+- 审核员同一浏览器会话：账户 200，管理 403，点击退出 204，同一会话访问账户 401，再登录验证已批准版本与 ZIP。ZIP 和下载返回所选版本精灵表，不保证是初次上传；任务原始输入另存。
+- 一次性 H2 的打包 JAR 通过 `tools/grading-demo-smoke.py`：默认关闭；显式初始化每账号恰好一个角色；原有账号碰撞不接管；二次启动保留修改过的角色/密码。
+- JDK 21 + Maven 演示 `clean verify`：31 项测试全过，Service LINE 267/282 = 94.68%。同 PNG、同布局、同总时间的逐帧时序改动使旧结果返回 409；新结果能应用且保留新时序。非 MySQL 实库、Windows 或课上五分钟计时验收。
