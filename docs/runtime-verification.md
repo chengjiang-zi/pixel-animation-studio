@@ -1,3 +1,5 @@
+> 以下为早期版本的记录或操作参考。当前工作区的证据、命令及限制见[本轮核查](course-audit.md)和[双窗口验收](additional-features.md)。
+
 # 2026-12-07 运行验证
 - Node/Vite 前端生产构建通过。
 - 云端 Java 运行时无 javac，Maven 网络解析失败。使用 Maven Central 官方 Spring Boot 3.5.0 BOM 中的版本下载 36 个运行依赖和 Eclipse ECJ 3.41.0，Java 21 编译全部后端源码成功。

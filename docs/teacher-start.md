@@ -1,3 +1,5 @@
+> 请使用 feat/project-foundation 分支，先按当前 README 操作。下文保留手工启动路径。
+
 # 验收启动：一个 JAR，浏览器一个入口
 
 这是 H2 单机演示；不需要安装 MySQL 或启动第二个 Node 进程。首次构建需要能下载 Maven 和 npm 依赖。需要 JDK 21、Maven 3.9、Node.js 22 或 24 和项目私有仓库访问权限。请打开[功能分支 feat/project-foundation](https://github.com/chengjiang-zi/pixel-animation-studio/tree/feat/project-foundation)。默认 main 不是验收版本。已有克隆时执行 `git fetch origin` 和 `git switch feat/project-foundation`；如果本地没有该分支，执行 `git switch --track origin/feat/project-foundation`。

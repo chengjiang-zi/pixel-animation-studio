@@ -1,0 +1,10 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+pixel-studio,cn.pixelstudio,ProjectService,5,145,4,10,1,20,4,11,0,8
+pixel-studio,cn.pixelstudio,TimingService,0,104,0,4,0,16,0,5,0,3
+pixel-studio,cn.pixelstudio,AnimationService,12,181,0,16,2,30,1,15,1,7
+pixel-studio,cn.pixelstudio,ReviewService,0,87,1,7,0,13,1,9,0,6
+pixel-studio,cn.pixelstudio,AccountService,0,140,0,2,0,22,0,14,0,13
+pixel-studio,cn.pixelstudio,AssetService,47,701,20,40,4,72,21,24,1,14
+pixel-studio,cn.pixelstudio,AuditService,0,45,3,7,0,6,3,5,0,3
+pixel-studio,cn.pixelstudio,GenerationService,44,419,11,27,2,60,12,22,1,14
+pixel-studio,cn.pixelstudio,RbacService,77,386,14,34,2,54,16,33,2,23

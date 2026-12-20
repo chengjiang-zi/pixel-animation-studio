@@ -1,0 +1,206 @@
+历史前次留档：UI Failed to fetch；本次不把下列不同报错等同于它。
+entryA | field-9bbc2e3a027e4e64a5ad75b4341373e4
+HTTP reviewowner GET /api/me 401
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/login 204
+HTTP reviewowner GET /api/me 200
+HTTP reviewowner GET /api/projects/page 200
+HTTP reviewassigned GET /api/me 401
+  - Protocol error (Runtime.callFunctionOn): Page crashed.
+[INFO] BUILD FAILURE
+[INFO] Total time:  01:01 min
+[INFO] Finished at: 2026-12-20T23:06:22+08:00
+FAILED - see the log above.
+entryB | field-1aec6f54340b4c00a2ce39b1b7bb7e33
+playwright._impl._errors.Error: Page.goto: net::ERR_INSUFFICIENT_RESOURCES at http://127.0.0.1:3139/
+#
+# There is insufficient memory for the Java Runtime Environment to continue.
+# Native memory allocation (malloc) failed to allocate 1057456 bytes. Error detail: Chunk::new
+[INFO] BUILD FAILURE
+[INFO] Total time:  53.442 s
+[INFO] Finished at: 2026-12-20T23:07:27+08:00
+FAILED - see the log above.
+
+Windows CMD • three sequential runs • PIXEL_NO_OPEN=1 • no automatic write retries
+
+entryUnit | field-1484030a4bcf4c84b8689d0f36a1513e
+XML: 8 reports / 55 test cases verified. Source and pom match.
+jacoco: 290/304 = 95.39%, sha256 3889dd742b73753dc902c0e90376071ade552fa896da6b3cf905421e41d2fa85
+review-core: 33/35 = 94.29%, sha256 b613941d81e09777024350f4ce280f00ba4bf6ae33b3b5191dae980c435bf600
+[INFO] Tests run: 55, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:03 min
+[INFO] Finished at: 2026-12-20T23:08:36+08:00
+
+entryC | field-e97eb8249ddb49f8942ecacce555d333
+XML: 8 reports / 55 test cases verified. Source and pom match.
+jacoco: 293/304 = 96.38%, sha256 bfc544af8a4cb9a4273f6f3e84d54321fc13125bac1e4e9917639b6ed2231104
+review-core: 33/35 = 94.29%, sha256 b613941d81e09777024350f4ce280f00ba4bf6ae33b3b5191dae980c435bf600
+[INFO] Tests run: 55, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  02:48 min
+[INFO] Finished at: 2026-12-20T23:11:45+08:00
+Godot walk.res SHA256 998135a755a813d1921e8848c160a53e04a19e3a638b1d2cb46dcffc98258585
+PASS Chrome AX: 4 named controls/images, sampled text min 9.53:1
+HTTP reviewowner GET /api/me 401
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/login 204
+HTTP reviewowner GET /api/me 200
+HTTP reviewowner GET /api/projects/page 200
+HTTP reviewassigned GET /api/me 401
+HTTP reviewassigned GET /api/csrf 200
+HTTP reviewassigned POST /api/login 204
+HTTP reviewassigned GET /api/me 200
+HTTP reviewassigned GET /api/reviews 200
+HTTP reviewassigned GET /api/projects/page 200
+HTTP reviewassigned GET /api/reviews/1/asset 200
+HTTP reviewassigned GET /api/reviews/1/asset.png 200
+PASS browser login; both WebSocket connections open
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects 201
+PASS create project HTTP 201
+HTTP reviewowner GET /api/me 200
+HTTP reviewowner GET /api/projects/page 200
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewowner GET /api/projects/reviewers 200
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects/16/animations 201
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewowner GET /api/projects/16/animations/12/asset 404
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects/16/animations/12/asset 200
+HTTP reviewowner GET /api/projects/16/animations/12/asset 200
+HTTP reviewowner GET /api/projects/16/animations/12/asset.png 200
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewowner GET /api/projects/16/animations/12/jobs 200
+HTTP reviewowner GET /api/projects/16/animations/12/jobs 200
+HTTP reviewowner GET /api/projects/16/animations/12/timing 200
+PASS Chrome AX: 40 named controls/images, sampled text min 7.60:1
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects/16/animations/12/submit 200
+HTTP reviewassigned GET /api/reviews 200
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewassigned GET /api/reviews/12/asset 200
+HTTP reviewassigned GET /api/reviews/12/asset.png 200
+PASS Chrome AX: 22 named controls/images, sampled text min 7.60:1
+HTTP reviewassigned GET /api/csrf 200
+HTTP reviewassigned POST /api/reviews/12/decision 204
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewassigned GET /api/reviews 200
+PASS live submission and approval without refresh; four-frame analysis
+PASS reviewer GET /api/admin/audit 403
+HTTP reviewassigned GET /api/csrf 200
+HTTP reviewassigned POST /api/logout 204
+PASS logout reviewer GET /api/me 401
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/logout 204
+PASS logout creator GET /api/me 401
+Godot Engine v4.6.1.stable.mono.official.14d19694e - https://godotengine.org
+PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched
+HTTP admintest GET /api/me 401
+HTTP admintest GET /api/csrf 200
+HTTP admintest POST /api/login 204
+HTTP admintest GET /api/me 200
+HTTP admintest GET /api/admin/users 200
+HTTP admintest GET /api/admin/permissions 200
+HTTP admintest GET /api/admin/roles 200
+HTTP admintest GET /api/admin/audit 200
+HTTP admintest GET /api/admin/permissions 200
+HTTP admintest GET /api/admin/roles 200
+HTTP admintest GET /api/admin/users 200
+HTTP admintest GET /api/admin/audit 200
+PASS Chrome AX: 388 named controls/images, sampled text min 7.60:1
+HTTP admintest GET /api/csrf 200
+HTTP admintest POST /api/logout 204
+PASS logout admin GET /api/me 401
+PASS ZIP order, timing, audit UI, 403 and logout 401
+front-end index-D0rAMc0g.js
+
+entryD | field-a430e5b29e6741f88a7d1ee224628765
+XML: 8 reports / 55 test cases verified. Source and pom match.
+jacoco: 293/304 = 96.38%, sha256 bfc544af8a4cb9a4273f6f3e84d54321fc13125bac1e4e9917639b6ed2231104
+review-core: 33/35 = 94.29%, sha256 b613941d81e09777024350f4ce280f00ba4bf6ae33b3b5191dae980c435bf600
+[INFO] Tests run: 55, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:21 min
+[INFO] Finished at: 2026-12-20T23:13:41+08:00
+Godot walk.res SHA256 998135a755a813d1921e8848c160a53e04a19e3a638b1d2cb46dcffc98258585
+PASS Chrome AX: 4 named controls/images, sampled text min 9.53:1
+HTTP reviewowner GET /api/me 401
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/login 204
+HTTP reviewowner GET /api/me 200
+HTTP reviewowner GET /api/projects/page 200
+HTTP reviewassigned GET /api/me 401
+HTTP reviewassigned GET /api/csrf 200
+HTTP reviewassigned POST /api/login 204
+HTTP reviewassigned GET /api/me 200
+HTTP reviewassigned GET /api/reviews 200
+PASS browser login; both WebSocket connections open
+HTTP reviewassigned GET /api/reviews/1/asset 200
+HTTP reviewassigned GET /api/projects/page 200
+HTTP reviewassigned GET /api/reviews/1/asset.png 200
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects 201
+PASS create project HTTP 201
+HTTP reviewowner GET /api/me 200
+HTTP reviewowner GET /api/projects/page 200
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewowner GET /api/projects/reviewers 200
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects/16/animations 201
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewowner GET /api/projects/16/animations/12/asset 404
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects/16/animations/12/asset 200
+HTTP reviewowner GET /api/projects/16/animations/12/asset 200
+HTTP reviewowner GET /api/projects/16/animations/12/asset.png 200
+HTTP reviewowner GET /api/projects/16/animations/12/jobs 200
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewowner GET /api/projects/16/animations/12/jobs 200
+HTTP reviewowner GET /api/projects/16/animations/12/timing 200
+PASS Chrome AX: 40 named controls/images, sampled text min 7.60:1
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects/16/animations/12/submit 200
+HTTP reviewassigned GET /api/reviews 200
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewassigned GET /api/reviews/12/asset 200
+HTTP reviewassigned GET /api/reviews/12/asset.png 200
+PASS Chrome AX: 22 named controls/images, sampled text min 7.60:1
+HTTP reviewassigned GET /api/csrf 200
+HTTP reviewassigned POST /api/reviews/12/decision 204
+HTTP reviewassigned GET /api/reviews 200
+HTTP reviewowner GET /api/projects/16/animations/page 200
+PASS live submission and approval without refresh; four-frame analysis
+PASS reviewer GET /api/admin/audit 403
+HTTP reviewassigned GET /api/csrf 200
+HTTP reviewassigned POST /api/logout 204
+PASS logout reviewer GET /api/me 401
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/logout 204
+PASS logout creator GET /api/me 401
+Godot Engine v4.6.1.stable.mono.official.14d19694e - https://godotengine.org
+PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched
+HTTP admintest GET /api/me 401
+HTTP admintest GET /api/csrf 200
+HTTP admintest POST /api/login 204
+HTTP admintest GET /api/me 200
+HTTP admintest GET /api/admin/permissions 200
+HTTP admintest GET /api/admin/roles 200
+HTTP admintest GET /api/admin/users 200
+HTTP admintest GET /api/admin/audit 200
+HTTP admintest GET /api/admin/permissions 200
+HTTP admintest GET /api/admin/roles 200
+HTTP admintest GET /api/admin/users 200
+HTTP admintest GET /api/admin/audit 200
+PASS Chrome AX: 388 named controls/images, sampled text min 7.60:1
+HTTP admintest GET /api/csrf 200
+HTTP admintest POST /api/logout 204
+PASS logout admin GET /api/me 401
+PASS ZIP order, timing, audit UI, 403 and logout 401
+front-end index-D0rAMc0g.js

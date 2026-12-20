@@ -29,3 +29,74 @@
 
 - 用户要求节录：“再做 **2 次实质提交** 给我一个交接文档”。这不是认证等模块的历史提示。
 - AI 辅助拆分项目、动画的 SQL 至 Repository，保留原接口、草稿条件、归属、事务与错误约定；整理验收索引和本地演练。本人可依次复核搜索、三角色、版本导出后，在 README 据实填个人验证和修改。
+
+## 本轮 Windows 修订记录
+
+工具为 Codex。以下是本轮用户消息的原文节录，附件和 Dot 的评估为用户提供的背景资料。这些文本不能代替早期生成认证、授权和业务模块时的提示词。
+
+> 怎么注册不了
+
+对应排查位置为 frontend/src/App.vue、AccountController.java。Codex 在独立数据库复现用户名格式、弱密码、重名和正常注册四种结果。在本轮修订中加入前端规则提示和注册失败说明。
+
+> 请按照附件《期末项目任务书》和 Dot 的以下评估做一下。真实个人分工和 AI 使用记录请据实填写，缺失信息请问我，不要编造。
+
+| 范围 | 本轮 AI 辅助变更及复核位置 | 本人独立修改或验证 |
+|---|---|---|
+| 认证 | AccountController、AccountService、AccountRepository、ActiveUserFilter、SecurityConfig，拆出注册、认证查询与状态校验 | 尚未提供 |
+| 权限 | SecurityConfig、RbacService、RbacRepository、data.sql、App.vue，项目及动画删除授权独立配置 | 尚未提供 |
+| 核心业务 | Review、Asset、Generation 的 Service 与 Repository，保留归属、事务、版本锁与有序时长判断 | 尚未提供 |
+| 数据与接口 | schema.sql、TimestampRepository、ApiResponses、ApiErrors 和 Vue 客户端、Python 验收脚本 | 尚未提供 |
+| 验证与文档 | FoundationTest、BusinessTimeTest、DatabaseSeedTest、README、验收索引和 Windows 记录。构建、浏览器操作与报告截图由 Codex 自动完成 | 尚未提供 |
+
+现存记录没有证明学生亲手完成了上述改动。待本人补充实际做过的代码修改、复核方式和结果。原始历史对话如已遗失，按遗失说明。
+
+## 当前工作区逐项复核
+
+工具为 Codex。以下为这一轮本人发送的原始请求，依据本地对话记录保存。它描述本轮核查与开发范围，不能替代最初生成登录、RBAC 或业务代码时的历史原文。
+
+> 请对照已附的《期末项目任务书》逐项核查当前工作区的代码、文档和实际测试结果，不要把 Dot 对旧 PR 的评估当作当前完成证明。优先补齐基础必做项并运行可运行的测试；逐项列出证据、文件位置、已完成、未完成和待验证事项。个人资料、实际分工和 AI 使用记录只按可核验信息填写，缺失的留待我补充，不要编造。基础项做好后，再评估并尽可能完成可行的附加项，包括适合本项目的 AI 集成。不要擅自安装或下载软件、购买服务、创建或配置凭据、部署上线、对外分享或修改安全设置；涉及这些情况先说明并停下。请保留现有未提交的工作，最后说明实际改动、测试结果和仍需我处理的事项。另请评估公开部署的可行方式并准备方案，暂不实际部署。
+
+| Codex 辅助内容 | 可核对文件 | 学生本人修改与复核 |
+|---|---|---|
+| 动画搜索分页 | AnimationController、AnimationService、AnimationRepository、AnimationPageTest、App.vue | 待本人补充 |
+| 实时审核与记录 | ReviewService、LiveController、LiveHub、LiveRepository、Audit 系列、schema.sql、AuditPanel.vue | 待本人补充 |
+| 时长分析与本地模型适配 | TimingController、TimingService、LocalTimingClient、AssetPreview.vue、TimingTest | 待本人补充 |
+| 浏览器和测试复核 | FoundationTest、tools/live-browser.py、docs/test-cases.md、docs/course-audit.md | 待本人补充 |
+
+本轮选择了本机 HTTP 模型接口，真实模型推理未发生。编程助手参与开发与系统运行时调用模型是两件事。原作者实际编写、理解、修改的部分不能从自动测试或单人组比例推断。
+
+## 零预算与容器核查
+
+本轮工具为 Codex。用户补充约束原文如下。
+
+> 补充约束：用户不愿为项目花钱。任务书附加项允许 Docker Compose 一键启动前端、后端和数据库替代公网部署。请完成当前核查后，检查项目是否已有可用的 Compose、运行条件和实际测试结果；如考虑免费公网方案，结合项目实际数据库及上传文件存储核查适配，明确限制和未验证项。Render 官方称免费 Web 服务文件系统临时、免费 Postgres 30 天到期。不要购买、安装、部署或配置凭据；不要用纯静态替代必需的 Spring Boot 和持久数据库。区分本机演示与公网访问。
+
+对应 deploy/compose、tools/prepare-compose.py、docs/zero-cost.md。Codex 完成文件准备和静态检查。实际容器启动、学生本人操作与核验尚未完成。
+
+## 本地复核、审核模块与导出联调
+
+工具为 Codex。本次用户原文如下。
+
+> 用户再次强调先完成并核验基础要求，再尽量把附加分做到上限。当前 Compose 核查完成后，请逐条对照任务书和报告审查基础项，继续补齐能自行解决的缺口并复测，列明依赖本人或教师的未完成事项。然后逐项盘点第六节附加项的现状、评分条件和证据，在保留现有工作、不影响基础功能的前提下，尽可能实现并测试零预算、现有环境可做的项；不可承诺得分，真实大模型未接入验证时不算 AI 加分。不要伪造历史记录或个人贡献；不要购买、安装软件、拉取镜像、配置凭据、部署、分享或修改安全设置。遇到这些限制先说明。最后列出实际改动、测试证据和剩余问题。
+
+对应本轮修改包括 AccountController、AccountService、ReviewController、ReviewService、ReviewRepository、ReviewAdapters、review/ReviewWorkflow、ApiErrors、FoundationTest、ReviewWorkflowTest、pom.xml、App.vue、AssetPreview.vue、AuditPanel.vue、tools/live-browser.py、tools/import_frames.gd 及验收材料。本人实际修改及复核待本人填写。这条为后续整改原文，不能替代早期生成认证、RBAC 和业务代码时的提问。
+
+## 恢复核验与现场入口
+
+用户原文如下。
+
+> 刚才的中断是误操作。请先恢复并完成上一轮基础复查和附加项工作，尤其复测双击脚本“Failed to fetch”、核验现场入口并给出真实证据和未完成项；随后再按刚才的约束研究云部署。不得伪造结果。
+
+本轮 Codex 调整 tools/live-browser.py 的网络诊断、登录顺序和退出检查，更新工作区本地 CMD 和 PowerShell 测试入口，核查报告与现场说明。未将这部分归入本人独立贡献。个人复核与早期提问记录仍待本人补充。
+
+## 答辩与现场复核 · Codex
+
+本轮用户原文节选，以下三条为独立消息。
+
+> 然后最好尽可能优化好这个项目最大化那高分不然不准停下来,宁可做了一半也看不能不做
+
+> 完成这个项目的一切,然后推动,之后准备好完美的ppt还有网页用于演示,然后研究能不能远程部署,尽可能做到最高分稿子还架构也给我一份,让我充分理解各种架构
+
+> 最关键的是ppt按照要求验收制作
+
+Codex 辅助修改登录和预览交互（frontend/src/App.vue、AssetPreview.vue）、扩充 tools/live-browser.py、补充 GradingDemoGuardTest.java、整理 docs/defense、docs/architecture-guide.md 和两次构建证据。本人具体修改、复核及早期认证、权限、业务提示词仍待本人提供。以上记录不能证明本人独立实现这些模块。
