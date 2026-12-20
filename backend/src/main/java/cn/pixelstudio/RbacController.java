@@ -20,6 +20,11 @@ class RbacController {
     @GetMapping("/roles") List<RbacService.Role> roles(){return service.roles();}
     @GetMapping("/permissions") List<RbacService.Permission> permissions(){return service.permissions();}
     @GetMapping("/users") List<RbacService.UserView> users(){return service.users();}
+    @GetMapping("/users/page")
+    RbacService.UserPage pageUsers(@RequestParam(defaultValue="") String q,
+            @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="10") int size) {
+        return service.pageUsers(q, page, size);
+    }
     @PostMapping("/roles") @ResponseStatus(HttpStatus.CREATED) void create(@Valid @RequestBody RoleInput r){service.createRole(r.code(),r.name());}
     @PutMapping("/roles/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) void rename(@PathVariable long id,@Valid @RequestBody NameInput r){service.renameRole(id,r.name());}
     @DeleteMapping("/roles/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) void delete(@PathVariable long id){service.deleteRole(id);}

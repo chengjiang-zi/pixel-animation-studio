@@ -125,6 +125,63 @@ class FoundationTest {
         register("ordinaryrbac");
         mvc.perform(get("/api/admin/roles").session(login("ordinaryrbac"))).andExpect(status().isForbidden());
     }
+    private MockHttpSession pageAdministrator() throws Exception {
+        register("page_manager");
+        jdbc.update("""
+            INSERT INTO user_roles(user_id,role_id)
+            SELECT u.id,r.id FROM users u CROSS JOIN roles r
+            WHERE u.username='page_manager' AND r.code='ADMIN'
+            """);
+        return login("page_manager");
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void accountPagesKeepAllRolesAndIncludeUnassignedUsers() throws Exception {
+        var admin = pageAdministrator();
+        jdbc.update("""
+            INSERT INTO users(username,password_hash,enabled)
+            VALUES ('sample_one','not-a-login',FALSE),
+                   ('samplextwo','not-a-login',FALSE),
+                   ('sample_two','not-a-login',TRUE)
+            """);
+        jdbc.update("""
+            INSERT INTO user_roles(user_id,role_id)
+            SELECT u.id,r.id FROM users u CROSS JOIN roles r
+            WHERE u.username='sample_two' AND r.code IN ('CREATOR','REVIEWER')
+            """);
+        String path = "/api/admin/users/page";
+        mvc.perform(get(path).session(admin).param("q", " SAMPLE_ ").param("size", "1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
+            .andExpect(jsonPath("$.data.items.length()").value(1))
+            .andExpect(jsonPath("$.data.items[0].username").value("sample_two"))
+            .andExpect(jsonPath("$.data.items[0].roleIds.length()").value(2))
+            .andExpect(jsonPath("$.data.items[0].password").doesNotExist())
+            .andExpect(jsonPath("$.data.items[0].passwordHash").doesNotExist());
+        mvc.perform(get(path).session(admin).param("q", "sample_").param("page","1").param("size","1"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.page").value(1))
+            .andExpect(jsonPath("$.data.items[0].username").value("sample_one"))
+            .andExpect(jsonPath("$.data.items[0].enabled").value(false))
+            .andExpect(jsonPath("$.data.items[0].roleIds").isEmpty());
+        mvc.perform(get(path).session(admin).param("q", "%"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(0));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void accountPageRequiresAdministrationAndBoundedArguments() throws Exception {
+        String path = "/api/admin/users/page";
+        register("page_reader");
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).session(login("page_reader"))).andExpect(status().isForbidden());
+        var admin = pageAdministrator();
+        for (String invalid : java.util.List.of("page=-1", "size=0", "size=51",
+                "page=2147483647&size=2", "q=" + "a".repeat(51))) {
+            mvc.perform(get(path + "?" + invalid).session(admin))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.data").isEmpty());
+        }
+    }
+
     @Test void adminPermissionsReflectAfterRelogin() throws Exception {
         jdbc.update("INSERT INTO users(username,password_hash) VALUES (?,?)","admintest",encoder.encode("test1234"));
         jdbc.update("INSERT INTO user_roles(user_id,role_id) SELECT u.id,r.id FROM users u CROSS JOIN roles r WHERE u.username='admintest' AND r.code='ADMIN'");

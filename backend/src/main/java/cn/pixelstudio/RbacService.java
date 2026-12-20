@@ -19,8 +19,25 @@ public class RbacService {
     public List<Role> roles(){return repository.roles();}
     public List<Permission> permissions(){return repository.permissions();}
     public List<UserView> users(){return repository.users();}
-    private Role role(long id){return roles().stream().filter(r->r.id()==id).findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));}
-    private UserView user(long id){return users().stream().filter(u->u.id()==id).findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));}
+    public record UserPage(List<UserView> items, long total, int page, int size) {}
+
+    @Transactional(readOnly = true)
+    public UserPage pageUsers(String query, int page, int size) {
+        if (page < 0 || size < 1 || size > 50 || query.length() > 50 || (long)page * size > Integer.MAX_VALUE)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page, size or search query");
+        String term = query.trim();
+        return new UserPage(repository.pageUsers(term, size, page * size),
+            repository.countUsers(term), page, size);
+    }
+
+    private Role role(long id) {
+        return repository.role(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private UserView user(long id) {
+        return repository.user(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
     private void protectAdmin(Role r){if(r.code().equals("ADMIN"))throw new ResponseStatusException(HttpStatus.CONFLICT,"Administrator role is protected");}
     @Transactional public void createRole(String code,String name){
         try {repository.insertRole(code,name);}

@@ -1,9 +1,30 @@
 <script setup>
-import {ref,onMounted,computed,watch,onBeforeUnmount} from 'vue';
+import {ref,onMounted,computed,watch,onBeforeUnmount,nextTick} from 'vue';
 import AuditPanel from './AuditPanel.vue';
 import AdminPanel from './AdminPanel.vue';
 import AssetPreview from './AssetPreview.vue';
 const user=ref(null), projects=ref([]), username=ref(''), password=ref(''), name=ref(''), description=ref(''), editId=ref(null), notice=ref(''), busy=ref(false);
+const restored=ref(false)
+const profileOpen=ref(false)
+const roleNames={CREATOR:'创作者',REVIEWER:'审核员',ADMIN:'管理员'}
+const statusNames={DRAFT:'草稿',IN_REVIEW:'待审核',APPROVED:'已通过',REJECTED:'已驳回'}
+const operationNames={
+ PROJECT_READ:'阅读与导出',PROJECT_WRITE:'创作与提审',PROJECT_DELETE:'删除草稿',
+ ANIMATION_REVIEW:'审批分配的版本',RBAC_ADMIN:'用户、角色与审计'
+}
+const serviceErrors={
+ 'Cell dimensions must divide image':'单帧宽、高需要分别整除图片的宽、高。',
+ 'Invalid frame durations':'时长数量超出了精灵表的可用帧数，或单帧不在 1 至 60000 毫秒内。',
+ 'Invalid PNG':'图片无法解码，请使用有效的 PNG 文件。',
+ 'Image exceeds pixel limit':'图片边长不得超过 4096 像素，像素总数不得超过 4194304。',
+ 'Only drafts can be edited':'这个版本已经提交。请在审核结束后创建下一版本。',
+ 'Only draft material can change':'只有草稿可以替换素材。',
+ 'Animation has generation records':'动画已有处理记录，不能直接删除。',
+ 'User owns projects or review records':'这个账号仍有关联项目或审核记录，不能删除。',
+ 'Role assigned to users':'请先解除该角色与用户的关联。',
+ 'Role already exists':'角色代码已经存在。',
+ 'Username already exists':'用户名已经存在。'
+}
 async function api(path, options={}) {
  const method=options.method||'GET', headers={...options.headers};
  if(method!=='GET') {
@@ -14,11 +35,18 @@ async function api(path, options={}) {
  catch{throw new Error(method==='GET'?'无法连接服务，请确认服务已启动并检查网络。':'无法确认操作结果，请先刷新核对数据，再决定是否重试。')}
  if (!res.ok) {
    const detail=await res.json().catch(()=>null);
+   if(res.status===401 && user.value && path!=='/login'){
+     clearWorkspace()
+     notice.value='登录已失效，请重新登录。'
+     throw new Error(notice.value)
+   }
    if(path==='/register' && res.status===409)throw new Error('该用户名已被注册，请更换用户名或直接登录。');
    const messages={VALIDATION_ERROR:'请检查输入字段',INVALID_REQUEST:'请求格式或参数无效',FILE_TOO_LARGE:'文件超过允许的大小',INVALID_CREDENTIALS:'用户名或密码有误',AUTH_REQUIRED:'请先登录',ACCESS_DENIED:'没有操作权限',NOT_FOUND:'资源不存在或不可访问'};
    const fields=detail?.fields?Object.keys(detail.fields):[];
-   const message=messages[detail?.code]||detail?.message||('操作失败（HTTP '+res.status+'）');
-   throw new Error(message+(fields.length?'：'+fields.join('、'):''));
+   const message=messages[detail?.code]||serviceErrors[detail?.message]||detail?.message||('操作失败（HTTP '+res.status+'）');
+   const err=new Error(message+(fields.length?'：'+fields.join('、'):''))
+   err.status=res.status
+   throw err
  }
  return res.status===204||res.headers.get('content-length')==='0'?null:await res.text().then(t=>t?JSON.parse(t).data:null);
 }
@@ -26,10 +54,13 @@ const searchDraft=ref(''),searchQuery=ref(''),projectPage=ref(0),projectTotal=re
 const pageCount=computed(()=>Math.max(1,Math.ceil(projectTotal.value/projectSize)));
 async function loadProjects(){
  if(!canRead.value){projects.value=[];projectTotal.value=0;return}
+ const account=user.value
  const load=()=>api('/projects/page?'+new URLSearchParams({q:searchQuery.value,page:projectPage.value,size:projectSize}));
  let result=await load();
+ if(user.value!==account)return
  const last=Math.max(0,Math.ceil(result.total/projectSize)-1);
  if(projectPage.value>last){projectPage.value=last;result=await load()}
+ if(user.value!==account)return
  projects.value=result.items;projectTotal.value=result.total;
 }
 async function filterProjects(){searchQuery.value=searchDraft.value.trim();projectPage.value=0;await loadProjects()}
@@ -45,6 +76,10 @@ async function loadReviews(){
   const params=new URLSearchParams({page:reviewPage.value,size:10,status:reviewFilter.value})
   const rows=canReview.value?await api('/reviews?'+params):[]
   if(request!==reviewRequest)return
+  if(!rows.length && reviewPage.value>0){
+    reviewPage.value--
+    return loadReviews()
+  }
   reviewQueue.value=rows
   moreReviews.value=rows.length===10
 }
@@ -62,11 +97,14 @@ function animationReset(){animationName.value='';frameCount.value=0;fps.value=12
 const animDraft=ref(''),animQuery=ref(''),animPage=ref(0),animTotal=ref(0)
 const animPages=computed(()=>Math.max(1,Math.ceil(animTotal.value/12)))
 let animRequest=0
+const animationTitle=ref(null)
 async function openProject(p){
  activeProject.value=p;animations.value=[];animationReset()
  animDraft.value='';animQuery.value='';animPage.value=0;animTotal.value=0
  await refreshAnimations()
  reviewerOptions.value=canWrite.value?await api('/projects/reviewers'):[]
+ await nextTick()
+ animationTitle.value?.focus()
 }
 async function findAnimations(){
  animQuery.value=animDraft.value.trim();await refreshAnimations(0)
@@ -100,7 +138,33 @@ async function save(){const saved=await api('/projects'+(editId.value===null?'':
 function reset(){editId.value=null;name.value='';description.value=''}
 function edit(p){editId.value=p.id;name.value=p.name;description.value=p.description}
 async function remove(p){if(!confirm('删除项目 '+p.name+'？'))return;await api('/projects/'+p.id,{method:'DELETE'});if(activeProject.value?.id===p.id){activeProject.value=null;animations.value=[]}reset();await refresh()}
-async function logout(){await api('/logout',{method:'POST'});user.value=null;++reviewRequest;reviewFilter.value="";reviewPage.value=0;reviewQueue.value=[];reviewNotes.value={};selectedReviewer.value={};projects.value=[];projectTotal.value=0;projectPage.value=0;searchDraft.value='';searchQuery.value='';activeProject.value=null;animations.value=[];animationReset();reset()}
+function clearWorkspace(){
+ user.value=null
+ ++reviewRequest
+ ++animRequest
+ reviewFilter.value=''
+ reviewPage.value=0
+ moreReviews.value=false
+ reviewQueue.value=[]
+ reviewNotes.value={}
+ reviewerOptions.value=[]
+ selectedReviewer.value={}
+ projects.value=[]
+ projectTotal.value=0
+ projectPage.value=0
+ searchDraft.value=''
+ searchQuery.value=''
+ activeProject.value=null
+ animations.value=[]
+ profileOpen.value=false
+ password.value=''
+ animationReset()
+ reset()
+}
+async function logout(){
+ await api('/logout',{method:'POST'})
+ clearWorkspace()
+}
 const live=ref(''), liveNote=ref('')
 let channel,retryTimer,attempt=0
 function closeLive(){
@@ -129,26 +193,49 @@ function connectLive(){
 }
 watch(user,()=>{closeLive();attempt=0;connectLive()})
 onBeforeUnmount(closeLive)
-onMounted(async()=>{try{await refresh()}catch{user.value=null}})
+onMounted(async()=>{
+ try{await refresh()}
+ catch(e){
+   if(e.status!==401)notice.value=e.message
+ }finally{restored.value=true}
+})
 </script>
 <template>
-<main><header><div class="logo">▦</div><div><p class="eyebrow">PIXEL STUDIO / 01</p><h1>像素动画工作室</h1></div><span class="tag" v-if="live">{{live}}</span></header>
+<main><header><div class="logo" aria-hidden="true">▦</div><div><p class="eyebrow">PIXEL STUDIO / 01</p><h1>像素动画工作室</h1></div><span class="tag" v-if="live">{{live}}</span></header>
 <p role="status" v-if="user && liveNote">{{liveNote}}</p><p v-if="notice" role="alert" class="notice">{{notice}}</p>
-<section v-if="!user" class="welcome">
+<p v-if="!restored" role="status">正在读取会话…</p>
+<section v-else-if="!user" class="welcome">
 <div class="intro"><p class="eyebrow">FRAME STUDY　/　04</p><h2>把每一帧的节奏<br>交给审核员。</h2>
 <div class="study"><div class="strip" role="img" aria-label="四帧样图，飞行猫在四帧中起伏"></div><div class="beats"><span>80 ms</span><span>160 ms</span><span>100 ms</span><span>60 ms</span></div></div>
 <p>上传 PNG 精灵表，设置每帧时长。审核通过后，导出带时序的帧包或 Godot 资源。</p></div>
-<div class="panel"><h2>开始创作</h2><p>按回车默认登录。首次使用请点击“注册”，成功后自动登录。</p><p id="register-rules">注册要求：{{usernameRule}}{{passwordRule}}</p><form aria-describedby="register-rules" @submit.prevent="run($event.submitter?.value==='register'?register:login)"><label>用户名<input v-model.trim="username" autocomplete="username" required></label><label>密码<input type="password" v-model="password" autocomplete="current-password" required></label><div class="actions"><button type="submit" :disabled="busy">登录</button><button type="submit" value="register" class="secondary" :disabled="busy">注册</button></div></form></div></section>
-<template v-else><div class="bar"><p><strong>{{user.username}}</strong>　{{user.roles.map(r=>({CREATOR:"创作者",REVIEWER:"审核员",ADMIN:"管理员"}[r]||r)).join(" / ")}}</p><button class="secondary" @click="run(logout)" :disabled="busy">退出</button></div><nav v-if="canAdmin" aria-label="管理快捷入口"><a href="#audit-log">跳到审核日志</a></nav><AdminPanel v-if="canAdmin" :api="api" :username="user.username"/><AuditPanel v-if="canAdmin" :api="api"/><section v-if="canReview" aria-label="分配给我的审核" class="panel"><div class="bar"><h2>审核工作台</h2><button class="secondary" @click="run(loadReviews)">刷新</button></div><div class="actions">
+<div class="panel"><h2>开始创作</h2><p>首次使用请填好两项，点击<strong>注册</strong>后自动登录。已有账号可直接按回车登录。</p><p id="register-rules">注册要求：{{usernameRule}}{{passwordRule}}</p><form aria-describedby="register-rules" :aria-busy="busy" @submit.prevent="run($event.submitter?.value==='register'?register:login)"><label>用户名<input v-model.trim="username" placeholder="3–50 位字母、数字或下划线" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+<label>密码<input type="password" v-model="password" autocomplete="current-password" placeholder="注册需至少 6 位，包含字母和数字" required></label><div class="actions"><button type="submit" :disabled="busy">登录</button><button type="submit" value="register" class="register" :disabled="busy">注册</button></div></form></div></section>
+<template v-else>
+<div class="bar signed-in">
+  <p><strong>{{user.username}}</strong>　{{user.roles.map(r=>roleNames[r]||r).join(" / ")||'暂无角色'}}</p>
+  <div class="actions">
+    <button type="button" class="secondary" aria-controls="current-profile" :aria-expanded="profileOpen" @click="profileOpen=!profileOpen">我的权限</button>
+    <button class="secondary" @click="run(logout)" :disabled="busy">退出</button>
+  </div>
+</div>
+<section v-show="profileOpen" id="current-profile" class="panel" aria-label="当前会话权限">
+  <p class="eyebrow">GET /api/me</p>
+  <h2>当前会话</h2>
+  <p>角色　{{user.roles.join(' / ')||'未分配'}}</p>
+  <ul v-if="user.permissions.length" class="claims"><li v-for="op in user.permissions" :key="op"><code>{{op}}</code> {{operationNames[op]}}</li></ul>
+  <p v-else>此账号尚未分配任何操作权限。</p>
+  <p>管理员修改权限后，请退出并重新登录。</p>
+</section>
+<nav v-if="canAdmin" aria-label="管理快捷入口"><a href="#audit-log">跳到审核日志</a></nav><AdminPanel v-if="canAdmin" :api="api" :username="user.username"/><AuditPanel v-if="canAdmin" :api="api"/><section v-if="canReview" aria-label="分配给我的审核" class="panel"><div class="bar"><h2>审核工作台</h2><button class="secondary" @click="run(loadReviews)">刷新</button></div><div class="actions">
 <label>审核状态<select v-model="reviewFilter" @change="run(()=>reviewAt(0))"><option value="">全部</option><option value="IN_REVIEW">待处理</option><option value="APPROVED">通过</option><option value="REJECTED">驳回</option></select></label>
 <button :disabled="busy||!reviewPage" @click="run(()=>reviewAt(reviewPage-1))">上一页审核</button>
 <span role="status">第 {{reviewPage+1}} 页</span>
 <button :disabled="busy||!moreReviews" @click="run(()=>reviewAt(reviewPage+1))">下一页审核</button></div>
-<p v-if="!reviewQueue.length">本页暂无审核任务。</p><article v-for="r in reviewQueue" :key="r.id" class="panel"><p class="eyebrow">{{r.status}} · REV {{r.revision}}</p><h3>{{r.projectName}} / {{r.name}}</h3><p>{{r.frameCount}} 帧 · 参考 {{r.fps}} FPS</p><AssetPreview :api="api" :route="'/reviews/'+r.id" :editable="false"/><p v-if="r.reviewNote">{{r.reviewNote}}</p><template v-if="r.status==='IN_REVIEW'"><label>审核意见<textarea v-model="reviewNotes[r.id]" maxlength="500"></textarea></label><div class="actions"><button :disabled="busy" @click="run(()=>decide(r,true))">通过</button><button :disabled="busy" class="secondary" @click="run(()=>decide(r,false))">驳回</button></div></template></article></section><template v-if="canRead"><div class="bar"><div><h2>我的项目</h2><p>{{user.username}} · {{projectTotal}} 个项目</p></div></div>
+<p v-if="!reviewQueue.length">本页暂无审核任务。</p><article v-for="r in reviewQueue" :key="r.id" class="panel"><p class="eyebrow"><span class="state" :data-status="r.status">{{statusNames[r.status]}}</span> {{r.status}} · REV {{r.revision}}</p><h3>{{r.projectName}} / {{r.name}}</h3><p>{{r.frameCount}} 帧 · 参考 {{r.fps}} FPS</p><AssetPreview :api="api" :route="'/reviews/'+r.id" :editable="false"/><p v-if="r.reviewNote">{{r.reviewNote}}</p><template v-if="r.status==='IN_REVIEW'"><label>审核意见<textarea v-model="reviewNotes[r.id]" maxlength="500"></textarea></label><div class="actions"><button :disabled="busy" @click="run(()=>decide(r,true))">通过</button><button :disabled="busy" class="secondary" @click="run(()=>decide(r,false))">驳回</button></div></template></article></section><template v-if="canRead"><div class="bar"><div><h2>我的项目</h2><p>{{user.username}} · {{projectTotal}} 个项目</p></div></div>
 <section v-if="canWrite" class="panel"><h2>{{editId===null?'新建项目':'编辑项目'}}</h2><form @submit.prevent="run(save)"><label>项目名称<input v-model.trim="name" maxlength="120" required></label><label>项目描述<textarea v-model="description" maxlength="500" rows="3"></textarea></label><div class="actions"><button :disabled="busy">保存</button><button v-if="editId!==null" type="button" class="secondary" @click="reset">取消</button></div></form></section>
 <form class="panel search-panel" @submit.prevent="run(filterProjects)"><label>搜索项目<input v-model="searchDraft" placeholder="名称或描述" maxlength="120"></label><div class="actions"><button :disabled="busy">搜索</button><button type="button" class="secondary" :disabled="busy" @click="searchDraft='';run(filterProjects)">清空</button></div></form><div class="grid"><article v-for="p in projects" :key="p.id" class="panel project"><span class="eyebrow">PROJECT #{{p.id}}</span><h3>{{p.name}}</h3><p>{{p.description||'暂无描述'}}</p><div class="actions"><button @click="run(()=>openProject(p))" :disabled="busy">动画</button><button v-if="canWrite" class="secondary" @click="edit(p)">编辑</button><button v-if="canDelete" class="secondary" @click="run(()=>remove(p))" :disabled="busy">删除</button></div></article><p v-if="!projects.length">{{searchQuery?'没有匹配的项目':'还没有项目，先创建一个。'}}</p></div>
 <div class="bar pagination"><button class="secondary" :disabled="busy||projectPage===0" @click="run(()=>goPage(projectPage-1))">上一页</button><p>第 {{projectPage+1}} / {{pageCount}} 页</p><button class="secondary" :disabled="busy||projectPage+1>=pageCount" @click="run(()=>goPage(projectPage+1))">下一页</button></div>
-<section v-if="activeProject" class="panel"><div class="bar"><div><p class="eyebrow">ANIMATIONS</p><h2>{{activeProject.name}} · 动画</h2></div><button class="secondary" @click="activeProject=null">关闭</button></div>
+<section v-if="activeProject" class="panel"><div class="bar"><div><p class="eyebrow">ANIMATIONS</p><h2 ref="animationTitle" tabindex="-1">{{activeProject.name}} · 动画</h2></div><button class="secondary" @click="activeProject=null">关闭</button></div>
 <form v-if="canWrite" @submit.prevent="run(saveAnimation)"><label>动画名称<input v-model.trim="animationName" required maxlength="120"></label><label>帧数<input v-model.number="frameCount" type="number" min="0" max="4096" required></label><label>帧率 FPS<input v-model.number="fps" type="number" min="1" max="60" required></label><div class="actions"><button :disabled="busy">保存动画</button><button v-if="animationId!==null" type="button" class="secondary" @click="animationReset">取消</button></div></form>
 <form class="search-panel" @submit.prevent="run(findAnimations)">
 <label>搜索动画<input type="search" maxlength="120" v-model="animDraft" placeholder="动画名称"></label>
@@ -157,7 +244,7 @@ onMounted(async()=>{try{await refresh()}catch{user.value=null}})
 <nav aria-label="动画分页" class="bar pagination" v-if="animTotal>12">
 <button :disabled="busy||!animPage" @click="run(()=>refreshAnimations(animPage-1))">上一页动画</button>
 <span>{{animPage+1}} / {{animPages}}</span><button :disabled="busy||animPage+1>=animPages" @click="run(()=>refreshAnimations(animPage+1))">下一页动画</button></nav>
-<div class="grid"><article v-for="a in animations" :key="a.id" class="panel"><p class="eyebrow">{{a.status}} / REV {{a.revision}}</p><h3>{{a.name}}</h3><p>{{a.frameCount}} 帧 · 参考 {{a.fps}} FPS</p><AssetPreview :api="api" :route="'/projects/'+activeProject.id+'/animations/'+a.id" :editable="canWrite && a.status==='DRAFT'" @saved="refreshAnimations()"/><div v-if="(canWrite || canDelete) && a.status==='DRAFT'" class="actions"><button v-if="canWrite" class="secondary" @click="editAnimation(a)">编辑</button><button v-if="canDelete" class="secondary" :disabled="busy" @click="run(()=>removeAnimation(a))">删除</button></div><template v-if="canWrite && a.status==='DRAFT'"><label>审核员<select v-model.number="selectedReviewer[a.id]"><option disabled :value="undefined">请选择</option><option v-for="r in reviewerOptions" :key="r.id" :value="r.id">{{r.username}}</option></select></label><button :disabled="busy || !selectedReviewer[a.id] || a.frameCount<1" @click="run(()=>submitReview(a))">提交审核</button></template><p v-if="a.reviewNote">审核意见：{{a.reviewNote}}</p><button v-if="canWrite && ['APPROVED','REJECTED'].includes(a.status)" :disabled="busy" @click="run(()=>revise(a))">创建下一版本</button></article><p v-if="!animations.length">{{animQuery?'没有符合条件的动画。':'暂无动画。'}}</p></div></section>
+<div class="animation-list"><article v-for="a in animations" :key="a.id" class="panel"><p class="eyebrow"><span class="state" :data-status="a.status">{{statusNames[a.status]}}</span> {{a.status}} / REV {{a.revision}}</p><h3>{{a.name}}</h3><p>{{a.frameCount}} 帧 · 参考 {{a.fps}} FPS</p><AssetPreview :api="api" :route="'/projects/'+activeProject.id+'/animations/'+a.id" :editable="canWrite && a.status==='DRAFT'" @saved="refreshAnimations()"/><div v-if="(canWrite || canDelete) && a.status==='DRAFT'" class="actions"><button v-if="canWrite" class="secondary" @click="editAnimation(a)">编辑</button><button v-if="canDelete" class="secondary" :disabled="busy" @click="run(()=>removeAnimation(a))">删除</button></div><template v-if="canWrite && a.status==='DRAFT'"><p v-if="!reviewerOptions.length">暂无可选审核员。请由管理员为另一位启用的用户分配审核角色，再重新打开项目。</p><label>审核员<select v-model.number="selectedReviewer[a.id]"><option disabled :value="undefined">请选择</option><option v-for="r in reviewerOptions" :key="r.id" :value="r.id">{{r.username}}</option></select></label><button :disabled="busy || !selectedReviewer[a.id] || a.frameCount<1" @click="run(()=>submitReview(a))">提交审核</button></template><p v-if="a.reviewNote">审核意见：{{a.reviewNote}}</p><button v-if="canWrite && ['APPROVED','REJECTED'].includes(a.status)" :disabled="busy" @click="run(()=>revise(a))">创建下一版本</button></article><p v-if="!animations.length">{{animQuery?'没有符合条件的动画。':'暂无动画。'}}</p></div></section>
 </template></template></main>
 </template>
 <style>
@@ -173,4 +260,16 @@ body{background:radial-gradient(ellipse at 20% 0%,#172941,transparent 54%),#1012
 .welcome .panel{padding:32px}.welcome .actions button{flex:1}
 button:not(:disabled):hover{filter:brightness(1.1)}
 @media(max-width:760px){.welcome{display:flex;flex-direction:column-reverse;gap:18px;margin-top:0}.welcome>*{width:100%}.intro{padding:16px}}
+.signed-in{margin-bottom:24px}.signed-in p{margin:0;overflow-wrap:anywhere}
+.asset-preview input[type=file]{min-width:0;max-width:100%}input,textarea,select{min-width:0}.grid{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}
+.register{background:#d5e6fb;color:#12283e}
+.claims{display:flex;gap:10px;flex-wrap:wrap;padding:0;list-style:none}
+.claims li{border:1px solid #788eaa;border-radius:8px;padding:10px 12px}
+.claims code{color:#7aefc0}
+.state{padding:5px 8px;display:inline-block;border-radius:5px;background:#364868;color:#fff;font:600 14px system-ui;letter-spacing:0}
+.state[data-status="APPROVED"]{background:#134639;color:#90f5ce}
+.state[data-status="REJECTED"]{background:#572f40;color:#ffe3e4}
+.state[data-status="IN_REVIEW"]{background:#514025;color:#ffe6a0}
+h2:focus{scroll-margin:28px}
+@media(max-width:480px){.welcome .panel{padding:20px}.welcome .actions button{min-width:78px}.signed-in{gap:12px}}
 </style>

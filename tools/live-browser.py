@@ -78,14 +78,27 @@ with sync_playwright() as pw:
             trace_requests(page,name)
             page.set_default_timeout(20000)
             page.goto(url)
+            # Session restoration is asynchronous. Wait for the form, not just the HTML shell.
+            expect(page.get_by_label("用户名", exact=True)).to_be_visible()
             if name == "reviewowner":
                 accessibility(page)
+                page.set_viewport_size({"width":390,"height":844})
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                page.set_viewport_size({"width":1280,"height":720})
                 sheet=page.request.get(url+"/assets/four.png")
                 assert sheet.status==200 and sheet.body()==sample.read_bytes()
                 page.screenshot(path="target/defense-login.png",full_page=True)
             enter(page, page.get_by_label("用户名", exact=True), name)
             enter(page, page.get_by_label("密码", exact=True), fixture)
-            page.keyboard.press("Enter")
+            if name == "reviewowner":
+                with page.expect_response(lambda r: r.url==url+"/api/register") as repeat:
+                    activate(page,button(page,"注册"))
+                assert repeat.value.status==409
+                expect(page.get_by_role("alert")).to_contain_text("已被注册")
+                print("PASS registration conflict explained before login",flush=True)
+                activate(page,button(page,"登录"))
+            else:
+                page.keyboard.press("Enter")
             expect(button(page, "退出")).to_be_visible()
             if name != "admintest":
                 expect(page.get_by_text("实时通知已连接", exact=True)).to_be_visible(timeout=9000)
@@ -99,6 +112,11 @@ with sync_playwright() as pw:
             page.context.close()
 
         creator=login("reviewowner")
+        activate(creator,button(creator,"我的权限"))
+        profile=creator.get_by_role("region",name="当前会话权限")
+        expect(profile).to_contain_text("PROJECT_WRITE")
+        expect(profile).not_to_contain_text("RBAC_ADMIN")
+        activate(creator,button(creator,"我的权限"))
         reviewer=login("reviewassigned")
         print("PASS browser login; both WebSocket connections open",flush=True)
         enter(creator,creator.get_by_label("项目名称"),"课堂验收")
@@ -117,6 +135,11 @@ with sync_playwright() as pw:
         with creator.expect_file_chooser() as chooser:
             activate(creator,draft.get_by_label("PNG 精灵表"))
         chooser.value.set_files(str(sample))
+        expect(draft).to_contain_text("可切分 4 帧")
+        enter(creator,draft.get_by_label("单帧宽度"),"17")
+        activate(creator,button(draft,"保存精灵表"))
+        expect(draft.get_by_role("alert")).to_contain_text("整除")
+        enter(creator,draft.get_by_label("单帧宽度"),"16")
         enter(creator,draft.get_by_label("帧时长"),"80,0,100,60")
         activate(creator,button(draft,"保存精灵表"))
         expect(draft.get_by_role("alert")).to_contain_text("60000")
@@ -138,6 +161,10 @@ with sync_playwright() as pw:
         expect(draft.get_by_role("slider")).to_be_focused()
         creator.keyboard.press("ArrowRight")
         expect(draft.get_by_role("img")).to_have_accessible_name("动画已暂停，第2帧，共4帧")
+        expect(draft.get_by_role("button", name="查看第 2 帧，160 毫秒")).to_have_attribute("aria-pressed","true")
+        creator.set_viewport_size({"width":390,"height":844})
+        assert creator.evaluate("document.documentElement.scrollWidth <= innerWidth"),"mobile workspace overflow"
+        creator.set_viewport_size({"width":1280,"height":720})
         draft.locator(".viewer").screenshot(path="target/defense-viewer.png")
         print("PASS timing validation, Chinese commas, wraparound and keyboard seek",flush=True)
         creator.bring_to_front()
@@ -185,6 +212,16 @@ with sync_playwright() as pw:
             print((result.stdout+result.stderr).decode("utf8","replace"),flush=True)
             assert result.returncode==0 and b"4 frames / 400 ms / lossless payloads matched" in result.stdout
         admin=login("admintest")
+        search=admin.get_by_label("查找用户",exact=True)
+        enter(admin,search,"reviewassigned")
+        with admin.expect_response(lambda r:"/api/admin/users/page?q=reviewassigned" in r.url) as found:
+            admin.keyboard.press("Enter")
+        assert found.value.status==200
+        expect(admin.get_by_role("heading",name="reviewassigned · 启用")).to_be_visible()
+        admin.set_viewport_size({"width":390,"height":844})
+        assert admin.evaluate("document.documentElement.scrollWidth <= innerWidth"),"mobile admin overflow"
+        admin.set_viewport_size({"width":1280,"height":720})
+        print("PASS server-side account search and narrow-screen layout",flush=True)
         panel=admin.locator("section").filter(has=admin.get_by_role("heading",name="提审与审核日志")).last
         activate(admin,admin.get_by_role("link",name="跳到审核日志"))
         expect(admin.locator("#audit-log")).to_be_focused()

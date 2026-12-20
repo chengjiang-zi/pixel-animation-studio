@@ -97,7 +97,7 @@ erDiagram
 | 审核 | GET `/reviews?page=0&size=10&status=IN_REVIEW`、`/reviews/{id}/asset`、`/reviews/{id}/asset.png`；POST `/reviews/{id}/decision` |
 | 导出 | GET `A/export`、`A/export/godot` |
 | 颜色处理任务 | GET/POST `A/jobs`；POST `J/run`、`J/cancel`、`J/retry`、`J/apply`；GET `J/source.png`、`J/result.png` |
-| 用户管理 | GET/POST `/admin/users`；PUT 子路径 `/{id}/roles`、`/{id}/enabled`、`/{id}/password`；DELETE `/admin/users/{id}` |
+| 用户管理 | GET `/admin/users/page?q=&page=0&size=10`，GET/POST `/admin/users`；PUT 子路径 `/{id}/roles`、`/{id}/enabled`、`/{id}/password`；DELETE `/admin/users/{id}` |
 | 角色管理 | GET/POST `/admin/roles`；PUT/DELETE `/admin/roles/{id}`；PUT `/admin/roles/{id}/permissions`；GET `/admin/permissions` |
 
 [JSON 契约](api-errors.md) 统一使用 code、message、data，错误补充 status 和 fields。PNG/ZIP 保持二进制，无正文的 201/204 不包装。
