@@ -1,0 +1,33 @@
+Windows 临时环境成品 JAR 日志摘录。北京时间。下方最初两条部分流程记录来自一次未完成的录屏尝试。
+首个录制尝试因自动化脚本精确匹配“审核员”关联标签失败，未计入五轮。修正标签定位后从第一轮重新开始，未改变产品和请求断言。Windows 清理其中的录制浏览器一度阻塞，仅清理了本次测试的临时浏览器。未用上次失败的轮次替代任何一轮结果。
+五次 Chrome 流程使用同一新建的临时 H2 文件库，各自新建项目和角色。没有使用本人原有的数据。独立空闲会话和冷恢复各单独做了一次。
+
+2026-12-21 01:43:30 PASS delivered CMD -> interactive PowerShell -> Java 21 -> new H2; HTTP 200 UP; console masked; startup seconds 9.81
+2026-12-21 01:43:30 TIMER isolated authenticated session, now idle without requests
+2026-12-21 01:43:30 SHA256 4f05142effc3354305547ca41186e4f5acb186409f32904aee1f7efd5bf73fdb
+2026-12-21 01:43:33 PASS JAR round 1 pure admin/reviewer/creator profiles, 403, two-entity CRUD, search, pagination, three logout 401
+2026-12-21 01:44:47 PASS registration 201, duplicate 409, admin role creation/edit/permissions, state toggle, assignment and relogin read-only, temp account + role removal
+2026-12-21 01:47:11 PASS JAR round 1 pure admin/reviewer/creator profiles, 403, two-entity CRUD, search, pagination, three logout 401
+2026-12-21 01:48:27 PASS registration 201, duplicate 409, admin role creation/edit/permissions, state toggle, assignment and relogin read-only, temp account + role removal
+2026-12-21 01:50:36 PASS live rejection / new revision / approval without reload; old 100x4 intact, new 80+160+100+60; RGB result; frame ZIP exact RGBA and Godot atlas metadata
+2026-12-21 01:51:08 PASS JAR+Chrome round 1 live approval, ZIP, .tres, audit, creator and reviewer UI
+2026-12-21 01:52:09 PASS JAR round 2 pure admin/reviewer/creator profiles, 403, two-entity CRUD, search, pagination, three logout 401
+2026-12-21 01:52:15 PASS registration 201, duplicate 409, admin role creation/edit/permissions, state toggle, assignment and relogin read-only, temp account + role removal
+2026-12-21 01:52:20 PASS live rejection / new revision / approval without reload; old 100x4 intact, new 80+160+100+60; RGB result; frame ZIP exact RGBA and Godot atlas metadata
+2026-12-21 01:52:21 PASS JAR+Chrome round 2 live approval, ZIP, .tres, audit, creator and reviewer UI
+2026-12-21 01:52:22 PASS JAR round 3 pure admin/reviewer/creator profiles, 403, two-entity CRUD, search, pagination, three logout 401
+2026-12-21 01:52:28 PASS registration 201, duplicate 409, admin role creation/edit/permissions, state toggle, assignment and relogin read-only, temp account + role removal
+2026-12-21 01:52:32 PASS live rejection / new revision / approval without reload; old 100x4 intact, new 80+160+100+60; RGB result; frame ZIP exact RGBA and Godot atlas metadata
+2026-12-21 01:52:34 PASS JAR+Chrome round 3 live approval, ZIP, .tres, audit, creator and reviewer UI
+2026-12-21 01:52:36 PASS JAR round 4 pure admin/reviewer/creator profiles, 403, two-entity CRUD, search, pagination, three logout 401
+2026-12-21 01:52:41 PASS registration 201, duplicate 409, admin role creation/edit/permissions, state toggle, assignment and relogin read-only, temp account + role removal
+2026-12-21 01:52:46 PASS live rejection / new revision / approval without reload; old 100x4 intact, new 80+160+100+60; RGB result; frame ZIP exact RGBA and Godot atlas metadata
+2026-12-21 01:52:47 PASS JAR+Chrome round 4 live approval, ZIP, .tres, audit, creator and reviewer UI
+2026-12-21 01:52:48 PASS JAR round 5 pure admin/reviewer/creator profiles, 403, two-entity CRUD, search, pagination, three logout 401
+2026-12-21 01:52:54 PASS registration 201, duplicate 409, admin role creation/edit/permissions, state toggle, assignment and relogin read-only, temp account + role removal
+2026-12-21 01:52:59 PASS live rejection / new revision / approval without reload; old 100x4 intact, new 80+160+100+60; RGB result; frame ZIP exact RGBA and Godot atlas metadata
+2026-12-21 01:53:00 PASS JAR+Chrome round 5 live approval, ZIP, .tres, audit, creator and reviewer UI
+2026-12-21 01:53:00 PASS series of five JAR checks finished; awaiting 30m expiration proof
+2026-12-21 02:14:36 PASS idle expiry GET /api/me -> 401 after 1865.1 seconds; health still UP, no timeout override
+2026-12-21 02:14:47 PASS same-machine offline H2 cold recovery 5 approved animations, original PNGs, timings, generation results, re-export, audit and sign out
+2026-12-21 02:14:48 COMPLETE server stopped, one-time database and temp copy removed, no listener

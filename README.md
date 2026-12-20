@@ -6,7 +6,9 @@
 
 验收请使用 `feat/project-foundation` 分支。先按第 9 节启动应用，第 11 节提供现场测试命令。
 
-[答辩 PPT](docs/defense/defense.pptx) · [讲稿和问题](docs/defense/script.md) · [交互演示网页，下载后本地打开](docs/defense/index.html) · [架构导读](docs/architecture-guide.md) · [逐项验收与本轮证据](docs/course-audit.md) · [双窗口验收](docs/additional-features.md) · [零预算与 Compose 核查](docs/zero-cost.md) · [公开部署方案（未执行）](docs/public-deployment-plan.md)
+[21 页评分表答辩 PPT，含第 14 页实录](docs/defense/defense.pptx) · [讲稿和问题](docs/defense/script.md) · [交互演示网页，下载后本地打开](docs/defense/index.html) · [架构导读](docs/architecture-guide.md) · [逐项验收与本轮证据](docs/course-audit.md) · [双窗口验收](docs/additional-features.md) · [零预算与 Compose 核查](docs/zero-cost.md) · [公开部署方案（未执行）](docs/public-deployment-plan.md)
+
+**本轮验收基线**　`a373e41`。Windows 完成五轮独立构建、五轮实际 Chrome 与 Godot 联调，成品 JAR 另过五轮三角色流程。[实测证据索引](docs/evidence/acceptance-20261221/README.md)按来源列出报告与核验范围。录屏供回看，课堂仍需实际操作和运行测试。
 
 ## 2. 团队与分工
 
@@ -14,9 +16,9 @@
 
 | 姓名 | 学号 | 负责模块 | 主要文件或目录 | 贡献比例 |
 |---|---|---|---|---|
-| 王浩宇 | 24219106308 | 已确认向助手反馈注册问题、提出任务书核查和整改要求。实际负责的开发模块待本人填写 | frontend/src/App.vue、docs/course-audit.md 为反馈关联位置。本人主要代码文件待补 | 100%（仅组内分配） |
+| 王浩宇 | 24219106308 | 已确认向助手反馈注册问题、提出任务书核查和整改要求。实际负责的开发模块待本人填写 | frontend/src/App.vue、docs/course-audit.md 为反馈关联位置。本人主要代码文件待补 | 待本人核实（单人组表内应合计 100%） |
 
-个人信息由本人提供。单人组比例不表示全部代码由本人独立编写，教师贡献系数未定。个人简历另行提交。选题登记及教师确认、正式截止时刻、教师或助教的分支访问、密码交付方式均待确认。当前基线历史为 31 条提交、跨 3 个自然周。最后 48 小时占比须按正式截止时间及最终提交记录核算。
+个人信息由本人提供。单人身份不能证明所有代码由本人独立编写，教师贡献系数未定。个人简历另行提交。选题登记及教师确认、正式截止时刻、教师或助教的分支访问、密码交付方式均待确认。代码验收基线 a373e41 的历史共 35 条提交、跨 4 个自然周。最后 48 小时占比须按正式截止时间及最终提交记录核算。
 
 ## 3. 技术栈
 
@@ -42,7 +44,7 @@ flowchart LR
 
 [登录、携带会话、校验权限与退出时序图](docs/acceptance-index.md)。Vue 与 Spring Boot 源码分离，演示时由 Maven 将已构建的 Vue 静态产物放入同一 JAR，无需第二个服务。
 
-后端目录为 [cn.pixelstudio](backend/src/main/java/cn/pixelstudio)。Controller 接收参数并返回 DTO，Service 处理归属、事务和状态流转，Repository 执行 SQL。以审核为例，ReviewController 接收决定，ReviewService 检查审核任务和状态，ReviewRepository 按审核员和待审状态更新。启动种子、表结构升级和中断任务恢复使用 ApplicationRunner。
+后端目录为 [cn.pixelstudio](backend/src/main/java/cn/pixelstudio)。Controller 接收参数并返回 DTO，Service 处理归属、事务和状态流转，Repository 执行 SQL。以审核为例，ReviewController 接收决定，ReviewService 建立事务，并调用 ReviewWorkflow 检查分配和状态，ReviewRepository 按审核员和待审状态更新。启动种子、表结构升级和中断任务恢复使用 ApplicationRunner。
 
 ### 审核命令的端口与适配器
 
@@ -86,7 +88,7 @@ flowchart LR
 
 - 创作者可以注册，按名称或描述搜索并分页查看项目，按名称搜索、分页查看动画，管理项目和动画，上传精灵表，创建、取消、执行、重试处理任务，应用结果，提审和导出。改变逐帧时长后，旧结果不可覆盖新草稿。
 - 审核员可以查看分配给自己的图片、预览与帧时长，通过或附理由驳回。草稿 DRAFT 提交后进入 IN_REVIEW，处理后为 APPROVED 或 REJECTED。新的编辑在下一版草稿进行。
-- 管理员可以查询、创建、禁用、启用、重置密码、分配角色并删除符合条件的账号，也可维护角色与权限。用户名固定。管理员可按动作筛选提审及审核日志。
+- 管理员可以按用户名搜索和分页查询、创建、禁用、启用、重置密码、分配角色并删除符合条件的账号，也可维护角色与权限。用户名固定。管理员可按动作筛选提审及审核日志。
 - 创作者和审核员上线后通过同源 WebSocket 同步审核变化，断线可手动刷新。创作者还可做逐帧时长统计，已预留本机模型建议接口。模型默认关闭，尚未完成真实推理。
 - 当前限制包括单实例通知、手动执行处理任务、数据库仅实测 H2。颜色处理为确定性 RGB 量化。现场独立操作与口头讲解仍需本人完成。
 
@@ -96,7 +98,7 @@ flowchart LR
 
 ## 9. 本地运行
 
-**本轮离线验证**仅使用现有依赖。下方首次配置和手工交互启动是复现说明，首次安装、创建口令或对外部署均需单独批准。已具备依赖时可直接参考[不需要另设演示口令的隔离测试](docs/additional-features.md#测试范围)。
+**教师复现入口**　以下命令在功能分支根目录执行。使用新目录，不覆盖已有开发环境。只看后端测试可直达第 11 节。普通用户注册不了时先看[启动和注册排查](docs/teacher-start.md)。
 
 准备 Windows、PowerShell 7.1+、JDK 21、Maven 3.9 和 Node.js 22。首次构建需能下载 Maven 和 npm 依赖。在仓库根目录打开 PowerShell，确认 `mvn -v` 显示 Java 21。推荐在全新目录运行，构建会重建 node_modules 和 target。
 
@@ -104,7 +106,7 @@ flowchart LR
 pwsh -NoProfile -File ./tools/grade.ps1 -Build
 ```
 
-脚本构建前端、运行测试、打包，然后依次要求设置三个不同的密码。JAR 复制到新临时目录，自动建表并启动文件数据库。看到 Started PixelStudioApplication 后前往 [首页](http://127.0.0.1:18766/) 和 [健康检查](http://127.0.0.1:18766/api/health)。data.status 应为 UP。端口占用可加 `-Port 18767`。Ctrl+C 停止。脚本每次创建独立库，复用同一库见[演示配置](docs/grading-demo.md)。
+脚本构建前端、运行测试、打包，然后依次要求设置三个不同的密码。JAR 复制到新临时目录，自动建表并启动文件数据库。待健康接口返回 UP，再前往 [首页](http://127.0.0.1:18766/) 和 [健康检查](http://127.0.0.1:18766/api/health)。data.status 应为 UP。端口占用可加 `-Port 18767`。已构建时可先运行 `pwsh -NoProfile -File ./tools/grade.ps1 -Port 18767 -CheckOnly` 检查 Java、端口和 JAR。Ctrl+C 停止。脚本每次创建独立库，复用同一库见[演示配置](docs/grading-demo.md)。
 
 手工分步执行等价流程如下。已有成功构建时只运行最后一行。
 
@@ -127,19 +129,26 @@ pwsh -NoProfile -File ./tools/grade.ps1
 
 每条 12–60 位，包含字母和数字，只用可打印半角非空格字符。按任务书禁止将密码写入 Git，授课方可以自行初始化。若需提前提供固定账号口令，交付方式待教师确认。[环境变量模板](.env.example) 不包含真实值。
 
-使用 Chrome 普通、Chrome 无痕、Edge 普通三个独立会话。创作者新建项目和动画，选[四帧样图](docs/evidence/four.png)，单帧 16×16，参考 FPS 10，时长 `80,160,100,60`。选择 demo_reviewer 提交，审核员刷新并通过。回创作者刷新，导出 APPROVED 版本的帧 ZIP，检查 animation.json。管理员只查看角色即可。
+使用 Chrome 普通窗口、Chrome 无痕窗口、Edge 普通窗口分别登录三个角色。同一浏览器的两个普通标签会共享会话。创作者新建项目和动画，上传[飞行猫](frontend/public/assets/flying-cat.png)，整图 96 × 24，每帧 24 × 24，参考 FPS 10。备选[原始样图](docs/evidence/four.png)为 64 × 16，每帧 16 × 16。
+
+1. 第一版四帧各 100 ms，提交给 demo_reviewer。审核员填写意见并驳回。
+2. 创作者新建第二版，改为 `80,160,100,60`，仍为 400 ms。再次提交，审核通过。双窗口连接正常时会自动更新。
+3. 下载帧 ZIP 和 Godot 包。核对 animation.json 与图集。管理员按操作类型查审核记录。
+4. 审核员直接打开 `/api/admin/audit` 应得 403，退出后再打开 `/api/me` 应得 401。遇到 401 后重新登录。不要在课件或日志里展示密码。
 
 ## 11. 测试与覆盖率
 
 在根目录运行 `mvn -f backend/pom.xml clean verify` 即可测试后端。已启动的演示使用独立 JAR。重新打包前端时按第 9 节带 -Pdemo 执行。
 
-[69 项测试及源码位置](docs/test-cases.md) · [两次干净构建摘要](docs/evidence/final-run.txt) · [本轮验收](docs/course-audit.md)
+[73 项测试与源码](docs/test-cases.md) · [五轮原始汇总](docs/evidence/acceptance-20261221/runs.json) · [Maven 摘录](docs/evidence/acceptance-20261221/maven.txt) · [任务书核查](docs/course-audit.md)
 
-本轮普通后端测试通过 69 项，0 失败、0 错误、0 跳过。JaCoCo 对 9 个 Service 主类统计 304 行，未覆盖 14 行，行覆盖率为 290/304 = 95.39%，门槛 60%。截图中 91% 是指令覆盖率。另一次启用 Chrome 的独立构建覆盖 293/304 行（96.38%），两轮用例不重复计数。现场打开刚刚生成的 backend/target/site/jacoco/index.html。
+普通后端测试五轮均通过 73 项，0 失败、0 错误、0 跳过。10 个测试类的 67 个方法含参数化测试。五轮真实浏览器联调另行构建和执行相同的 73 项，测试数量不重复相加。
 
-![Windows 普通后端测试的 JaCoCo 九个 Service 类报告](docs/evidence/course-coverage.png)
+JaCoCo 统计 9 个 Service 主类。普通构建 309 行可执行，未覆盖 14 行，行覆盖率 **295 / 309 = 95.47%**，要求至少 60%。下图左侧的 91% 为指令覆盖率。[普通 CSV](docs/evidence/acceptance-20261221/jacoco-unit.csv) · [联调 CSV](docs/evidence/acceptance-20261221/jacoco-browser.csv)为 298 / 309 = 96.44%。[独立审核核心](docs/evidence/acceptance-20261221/review-core.csv)为 33 / 35 行，单独报告。课堂现场打开刚刚生成的 `backend/target/site/jacoco/index.html`。
 
-最近 Windows 测试入口的失败记录、调整与重新构建结果见[复测证据](docs/evidence/entry-retest.txt)。旧常驻演示与最新源码存在版本差异，现场使用当前源码重建。
+![第 5 轮普通构建 JaCoCo 服务层原表，309 行中未覆盖 14 行](docs/evidence/acceptance-20261221/jacoco-table.png)
+
+复跑 Windows 双击脚本后，未再出现早期的 Failed to fetch。历史失败具体成因没有完全确定。[早期失败记录](docs/evidence/entry-retest.txt)与[本轮成品验证](docs/evidence/acceptance-20261221/jar-check.txt)分别留存。不要用旧的常驻端口代替新构建。
 
 ## 12. 附加分申请
 
@@ -154,14 +163,14 @@ pwsh -NoProfile -File ./tools/grade.ps1
 以下为待教师认定的补充证据。真实模型、高级中间件、公网或三服务启动均无完成证据。
 
 - 架构升级仅覆盖审核命令。见第 4 节图、ReviewWorkflow、ReviewAdapters、ReviewWorkflowTest，核查不依赖 Spring 的领域规则和事务适配器。
-- 本机外部工具对接见 tools/import_frames.gd，自动将浏览器下载交给 Godot 4.6.1，重载四帧并核对 400 ms。复现见[联调说明](docs/additional-features.md)。
+- 本机外部工具对接见 tools/import_frames.gd，自动将浏览器下载交给 Godot 4.6.1，重载四帧并核对 400 ms。另用原生 .tres 回读五份下载，第一份完成[图形渲染和采样](docs/evidence/acceptance-20261221/godot.txt)。复现见[联调说明](docs/additional-features.md)。
 - 无障碍验证见 tools/live-browser.py、App.vue、AuditPanel.vue、AssetPreview.vue，按 Tab、Enter 和方向键完成主要网页操作。原生选文件与真实读屏待验。
 
 核心验收和附加分由教师评定。
 
 ## 13. 第三方代码声明
 
-前端使用 [Vue](https://github.com/vuejs/core)、[Vite](https://github.com/vitejs/vite) 及官方 Vue 插件。后端使用 [Spring Boot](https://github.com/spring-projects/spring-boot)、[Spring Security](https://github.com/spring-projects/spring-security)、Spring JDBC、[H2](https://github.com/h2database/h2database) 和可选 MySQL 驱动。测试采用 JUnit、Mockito、JaCoCo 和 [Playwright](https://github.com/microsoft/playwright-python)。版本来源见 [pom.xml](backend/pom.xml) 和 [package-lock.json](frontend/package-lock.json)。样图取自原仓库 Windows 交接文档。其他历史参考、复制片段及其来源由本人据实补充。
+前端使用 [Vue](https://github.com/vuejs/core)、[Vite](https://github.com/vitejs/vite) 及官方 Vue 插件。后端使用 [Spring Boot](https://github.com/spring-projects/spring-boot)、[Spring Security](https://github.com/spring-projects/spring-security)、Spring JDBC、[H2](https://github.com/h2database/h2database) 和可选 MySQL 驱动。测试采用 JUnit、Mockito、JaCoCo 和 [Playwright](https://github.com/microsoft/playwright-python)。版本来源见 [pom.xml](backend/pom.xml) 和 [package-lock.json](frontend/package-lock.json)。four.png 来自原仓库 Windows 交接材料，实录使用项目内 frontend/public/assets/flying-cat.png。其他历史参考、复制片段及其来源由本人据实补充。
 
 ## 14. AI 使用与原始提示
 

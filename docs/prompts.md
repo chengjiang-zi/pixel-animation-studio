@@ -100,3 +100,20 @@
 > 最关键的是ppt按照要求验收制作
 
 Codex 辅助修改登录和预览交互（frontend/src/App.vue、AssetPreview.vue）、扩充 tools/live-browser.py、补充 GradingDemoGuardTest.java、整理 docs/defense、docs/architecture-guide.md 和两次构建证据。本人具体修改、复核及早期认证、权限、业务提示词仍待本人提供。以上记录不能证明本人独立实现这些模块。
+
+## 评分表版答辩与最后复核
+
+以下仅摘录本次会话中可核验的需求原文，保留原用词。
+
+> 那你不是还没完全做完吗
+
+> ppt里面也录制完整的演示视频行不行
+
+> 按照评分表设计ppt，严格按照
+
+工具为 Codex。上述提问用于追加验收和演示材料，不能追溯替代最初产生认证、权限和业务代码的原始提示词。
+
+- 本轮辅助修改了 RbacController、RbacService、RbacRepository 和 AdminPanel.vue 的账号分页与筛选，App.vue 的会话和注册反馈，AssetPreview.vue 的四帧交互，tools/grade.ps1 的离线检查。
+- Codex 补充 FoundationTest、ReviewRaceTest、tools/live-browser.py、Compose 装配和校验脚本。变更可查 8666d0e 与 a373e41。实测见[证据索引](evidence/acceptance-20261221/README.md)。
+- Codex 根据实际导出和测试结果生成答辩页、讲稿与证据。第 14 页是 Playwright 操作真实应用的录屏剪辑，含截图放大、原始日志节选和 Godot 采样。单独提供的语音练习版使用本机合成音，PPT 嵌入字幕版。
+- 上述内容不表示本人逐行编写、审阅或亲自演示。本人实际开发范围、修改和复核、最早的核心提示词如有原始记录，应分别填写出处、原文、对应文件和本人所做修改。无法确认的部分保留未确认状态。

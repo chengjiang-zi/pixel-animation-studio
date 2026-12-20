@@ -2,6 +2,10 @@
 
 [预检工具](../tools/verify-compose.py) 只读核对 [装配脚本](../tools/prepare-compose.py) 的原始输出。通过表示文件、清单和本项目的静态配置相符。**没有启动容器，无法据此认定三服务联调成功。**
 
+## 本轮结果
+
+早期 7 文件包遗漏 CSS 使用的飞行猫和可下载样图。修正后在五轮构建中分别装配并复验 9 个文件。测试副本删去任一张图，预检均拒绝。见[各轮实际输出](evidence/acceptance-20261221/maven.txt)。未执行 Docker 命令，未配置数据库凭据。
+
 ## 在仓库根目录重跑
 
 使用已有 Python 3 和 PyYAML。缺少 PyYAML 时请切换到已有该库的解释器。预检不安装依赖，不要求提供任何口令、环境变量或外部凭据文件。
@@ -34,7 +38,7 @@ if ($LASTEXITCODE -ne 0) { throw '离线预检未通过。' }
 | 卷和凭据 | MySQL 使用 `mysql_data:/var/lib/mysql`。JAR、Ready.java、站点目录和 Nginx 配置只读绑定，禁止自动创建宿主路径。用户名和两个凭据文件只接受规定的外部必填引用。后端通过配置树接收应用密码，不能挂载数据库管理密码。禁止额外环境项、`env_file` 和包内 `.env` 等附带文件。 |
 | 启动和健康检查 | 数据库使用本机 TCP 探针。后端等待数据库健康，执行 Ready.java 检查 8080 上的 `/api/health`、HTTP 200、`OK` 和 `UP` 标记。前端等待后端健康，经 Nginx 探测同一路径。检查定时参数、静态目录、页面回退、接口转发及 WebSocket 升级指令。 |
 | 后端 | 检查 JAR 条目与校验、Spring Boot 启动入口、项目关键类和 Connector/J 驱动入口。排除内嵌静态站点和额外应用资源。包内 `application.yml`、`schema.sql`、`data.sql` 与[当前资源](../backend/src/main/resources/)逐字节一致，并核对数据源占位符。 |
-| 前端 | 入口有唯一的 `#app`、本地模块脚本和样式表。逐项核对引用文件和 Vue 运行时标记。当前装配脚本仅收集入口直接引用的资源，样式表出现 `@import` 或 `url()` 时要求重新核查装配范围。 |
+| 前端 | 入口有唯一的 `#app`、本地模块脚本和样式表。逐项核对引用文件和 Vue 运行时标记。装配时还复制 assets/flying-cat.png 和 assets/four.png，核对样图原件及 CSS 中受支持的资源路径。不接受额外 @import 和未声明的外部资源。 |
 
 ## 证据边界
 

@@ -78,9 +78,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#081526;padding:14px;
 </div>
 <div class="grid">
 <section id="preview">
-<div class="row"><h2><b>01</b>动画预览</h2><select id="asset" aria-label="切换精灵表"><option>飞行猫 · 原创样例</option><option>four.png · 验收样例</option></select></div>
+<div class="row"><h2><b>01</b>动画预览</h2><select id="asset" aria-label="切换精灵表"><option>飞行猫 · 录屏样例</option><option>four.png · 验收样例</option></select></div>
 <div class="stage"><small id="size"></small><div class="sprite" id="hero" role="img" aria-label="动画预览"></div><output id="counter" aria-live="off"></output></div>
-<div class="row"><div class="buttons" style="margin:0"><button id="toggle" class="primary">播放</button><button id="prev">上一帧</button><button id="next">下一帧</button></div><small>选择缩略图暂停查看</small></div>
+<div class="row"><div class="buttons" style="margin:0"><button id="toggle" class="primary">播放</button><button id="prev">上一帧</button><button id="next">下一帧</button></div><small>焦点移到缩略图，用左右键逐帧查看</small></div>
 <div id="frames"></div>
 <small id="info"></small>
 </section>
@@ -90,11 +90,12 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#081526;padding:14px;
 <div id="times"></div>
 <div id="bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="row"><p>单次循环</p><output id="cycle"></output></div>
-<div class="buttons"><button id="slow">延长第 2 帧</button><button id="even">平均节奏</button><button id="reset">还原时长</button></div>
+<div class="buttons"><button id="slow">试调至 600 ms</button><button id="even">第一版 · 四帧等时</button><button id="reset">第二版 · 延长第 2 帧</button></div>
 <p id="msg" role="status"></p>
 <hr>
-<h3>试一试，改变悬停感</h3>
-<p>播放时把第 2 帧调到 600 毫秒，观察动作在哪里停留。下方清单会同步更新。</p>
+<h3>动作一样长，悬停感为什么不同？</h3>
+<p>先选第一版，再切到第二版。第 2 帧从 100 毫秒增至 160 毫秒，第 1 和第 4 帧共减去 60 毫秒。两版都是 400 毫秒。</p>
+<output id="ratio" aria-live="polite"></output>
 <h3>审核时如何保留这一刻？</h3>
 <p>提交后锁定精灵表和时长。通过或驳回后，创作者可以从该版本复制新草稿。</p>
 </section>
@@ -111,16 +112,18 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#081526;padding:14px;
 <p id="files"></p>
 <small id="desc"></small>
 <pre id="manifest" tabindex="0" aria-label="当前版本清单"></pre>
-<small>仅示范文件和参数，不生成 ZIP。实站由项目所有者导出。</small>
+<small>上方清单随练习改变。下方是固定的第二版原始下载，点击可查看服务器真实产物，内容不随练习改变。</small>
+<div id="real-files" class="buttons"><a class="link" download="frames.zip" href="data:application/zip;base64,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">第二版帧包</a><a class="link" download="godot.zip" href="data:application/zip;base64,UEsDBBQACAgIAFAOlV0AAAAAAAAAAAAAAAAJAAAAc2hlZXQucG5nAVgCp/2JUE5HDQoaCgAAAA1JSERSAAAAYAAAABgIBgAAAAXp+JQAAAIfSURBVHic7VgxS8NAFL6UG1oHt6rQwQ6ORVBHV2dxLgW72M0/4NK6+AecpEuF4Fyc6+iogzg6VHCwukvpEnkHV0L6cvcud0kw5oMjIe/d97579+5yCWMlSvxneKyAqNZbQfTZ/PvVM/XJApwVNEGd6Wh57ze7iX3S1s+LmCCJ4e2YnZ2eMFufNPVXVAFks/HRDd6FDwYYcK0/Xg4cCibcMJ889KMVCwIhqbI6QCC2AnQ+ccBWDwUUfsn99vVM4hz8vIirnASTGKbAuL20A2SdoGq9FUhu2ZcKShG51s9dBoC+lElIkqDOdGS8VVD9TbdQl/p5ERJUjaxY0A3c641tsg4ZI8ylKyYX+nkeFWSToDhIe9IXqgmPS/2VuAA7G/siAKXpBh09fURx/HhJekbhsuXPWj/pQwzI7g/72md5VqiP8M56e+K6iegE7dJe678redLUz21OPRhM9tBZggRhCMeB+JO7JzHQmiZZkhd8oQ9Fs2v9XDXDSQJQKtQmQb5BBUb33cHabqLjaZr60S3IJgClQm0SNCdU6OfFNWPt1Zeeilf0yUG/h21BW1fn7Kh9sDoARQCYgOggsGTJWKYnJz+nL9W09RcuQeEYUEgAKAzsV4rKXthfEVkkKPpLAo7UGL/Knrd+QdAc3oiGTYjOTuH/CBaixfGr7BQEk24ALak9V/1/PUFZwIX+2A8xWDKNh57ojC0fnb1EiRIlmBa/VX6Id3c41QMAAAAASUVORK5CYIJQSwcIb1jryF0CAABYAgAAUEsDBBQACAgIAFAOlV0AAAAAAAAAAAAAAAASAAAAc3ByaXRlX2ZyYW1lcy50cmVztZLBaoNAEIbv+xTLHEqEIKuGNAQ8FNo+QNJbCGJ0TASjy+4IKSXv3tnEpq0tNJYW9DD/7jf7McxqmycGbdOaDCU9a4xhqU1J+GjSPVqQVZPmiSXUNp7KojH7lOJoLcQKD9QnnzhrDYb3IHVKuxjsDpF8XW9BlnkMQXIKwOG23fTxO6pS2/U4Ax+TRDGXukDG8uFAiw4eXdp6wuC2bGo+X2BG4UiNJX/hxP2eKMqK0CRZVWq+QabFX2kEgzWcwN97hIM9JrP/8IgGe9yGP3u8OXDvuuSdY949sHoRUJw3c84F5K05nXGl/JnirkCd6Vwu2827TW+VvONYfsIDf3o1HnyHq6vx8CuuBrweMb4eC6iaRvNFNzCuah4KVzdwmRdwajVi7vSUr8RxLV4BUEsHCIXZPXcsAQAA7wMAAFBLAQIUABQACAgIAFAOlV1vWOvIXQIAAFgCAAAJAAAAAAAAAAAAAAAAAAAAAABzaGVldC5wbmdQSwECFAAUAAgICABQDpVdhdk9dywBAADvAwAAEgAAAAAAAAAAAAAAAACUAgAAc3ByaXRlX2ZyYW1lcy50cmVzUEsFBgAAAAACAAIAdwAAAAAEAAAAAA==">第二版 Godot 包</a></div>
 </section>
 </div>
 <section id="evidence">
 <div class="row"><h2><b>05</b>验收证据与实际站点</h2><a class="link" href="http://127.0.0.1:18767/" target="_blank" rel="noopener">打开本机站点 ↗</a></div>
-<p>答辩包启动端口为 18767。按仓库说明运行时可指定 -Port 18767，Spring Boot 默认端口为 8080。若使用其他端口或已部署环境，请改用对应地址。分别用创作者和审核员账号登录，在项目中上传 four.png，按 16 × 16 切分，填写 80,160,100,60，提交审核并核对导出包。</p>
+<p>在本机运行成品启动脚本并等待健康检查通过，或从仓库按 -Port 18767 启动。使用独立会话登录创作者和审核员。实录用 96 × 24 飞行猫，横向 4 格。备用 four.png 为 64 × 16。下方链接为本轮实际材料。</p>
+<p><strong>后端实测</strong>　五轮普通测试各 73 项通过，服务层行覆盖率 95.47%。已另用正式 JAR 完成五轮三角色流程。本页是无后端的离线练习。</p>
 <div id="links">
-<a href="flying-cat.png" download>飞行猫样图 24 × 24</a><a href="../teacher-start.md">启动指南</a><a href="../evidence/four.png">验收原图</a><a href="../evidence/course-coverage.png">覆盖率截图</a><a href="../evidence/review-core.csv">审核模块覆盖率 CSV</a><a href="../evidence/final-run.txt">69 项测试与联调记录</a><a href="../review-workflow.md">审核规则</a><a href="../export.md">导出规范</a>
+<a href="flying-cat.png" download>飞行猫样图 24 × 24</a><a href="../teacher-start.md">启动指南</a><a href="../evidence/four.png">验收原图</a><a href="../evidence/acceptance-20261221/jacoco-table.png">覆盖率截图</a><a href="../evidence/acceptance-20261221/review-core.csv">审核模块覆盖率 CSV</a><a href="../evidence/acceptance-20261221/runs.json">73 项测试与联调记录</a><a href="defense.pptx">21 页 PPT，第 14 页实录</a><a href="script.md">逐页讲稿和追问</a><a href="../review-workflow.md">审核规则</a><a href="../export.md">导出规范</a>
 </div>
-<small>证据链接依赖项目原有 docs 目录。测试结果以对应批次的记录为准。单独复制本页仍可离线演示，刷新即重置，不连接后台。</small>
+<small>证据链接依赖项目原有 docs 目录。测试结果以对应批次的记录为准。单独复制本页仍可练习四帧动画，刷新即重置，不连接后台。</small>
 </section>
 </main>
 <script>
@@ -194,6 +197,8 @@ function refresh(){
     thumbs[i].setAttribute('aria-label','查看第'+(i+1)+'帧，'+ms+'毫秒')
   })
   $('cycle').textContent=durations.reduce((a,b)=>a+b)+' ms'
+  const total=durations.reduce((a,b)=>a+b)
+  $('ratio').textContent='第 2 帧占 '+(durations[1]*100/total).toFixed(1)+'%　'+(total===400?'总时长保持 400 毫秒':'比 400 毫秒'+(total>400?'长 ':'短 ')+Math.abs(total-400)+' 毫秒')
   schedule()
   manifest()
 }
@@ -248,6 +253,18 @@ $('submit').onclick=()=>transition('待审核')
 $('approve').onclick=()=>transition('通过')
 $('reject').onclick=()=>transition('驳回')
 $('revise').onclick=()=>transition('草稿')
+$('frames').addEventListener('keydown',e=>{
+  const active=thumbs.indexOf(e.target)
+  if(active<0)return
+  const move={ArrowRight:(active+1)%4,ArrowLeft:(active+3)%4,Home:0,End:3}[e.key]
+  if(move===undefined)return
+  e.preventDefault()
+  seek(move)
+  thumbs[move].focus()
+})
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden && playing){playing=false;schedule()}
+})
 playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 $('asset').onchange()
 preset(defaults)

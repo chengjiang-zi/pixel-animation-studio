@@ -1,0 +1,51 @@
+Round 1 | frame ZIP SHA-256 73ad1dbfa1023eef2351be36c9a1d933db50dc0dbe1da4f53f3004d24890e68b | native ZIP SHA-256 b7475553580cf6547496d927710ad16370409879720c00b3211153127dce503f
+atlas cell 1 | [P: (0.0, 0.0), S: (24.0, 24.0)] | 80 ms
+atlas cell 2 | [P: (24.0, 0.0), S: (24.0, 24.0)] | 160 ms
+atlas cell 3 | [P: (48.0, 0.0), S: (24.0, 24.0)] | 100 ms
+atlas cell 4 | [P: (72.0, 0.0), S: (24.0, 24.0)] | 60 ms
+PASS Godot native .tres | 4 frames | 400 ms | 10 FPS | loop
+PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched
+atlas cell 1 | [P: (0.0, 0.0), S: (24.0, 24.0)] | 80 ms
+atlas cell 2 | [P: (24.0, 0.0), S: (24.0, 24.0)] | 160 ms
+atlas cell 3 | [P: (48.0, 0.0), S: (24.0, 24.0)] | 100 ms
+atlas cell 4 | [P: (72.0, 0.0), S: (24.0, 24.0)] | 60 ms
+PASS Godot native .tres | 4 frames | 400 ms | 10 FPS | loop
+PASS renderer | 100 captured frames | counts [20, 40, 25, 15]
+frame 1: 20/100 captured frames | 576 sample points | 0 mismatches
+frame 2: 40/100 captured frames | 576 sample points | 0 mismatches
+frame 3: 25/100 captured frames | 576 sample points | 0 mismatches
+frame 4: 15/100 captured frames | 576 sample points | 0 mismatches
+PASS 5 identical cycles. Four timed positions, including identical art in positions 2 and 4 for this sample, are intentionally distinguished by the engine frame readout.
+
+
+Round 2 | frame ZIP SHA-256 23ada284128bad39298d23ea1cef122bb98b6842021083f269df48f7368e0056 | native ZIP SHA-256 c6b4e92a1ae3b4615f10ca5e015069ab43bd73aedd4e8a2a5e8103ea338a37eb
+atlas cell 1 | [P: (0.0, 0.0), S: (16.0, 16.0)] | 80 ms
+atlas cell 2 | [P: (16.0, 0.0), S: (16.0, 16.0)] | 160 ms
+atlas cell 3 | [P: (32.0, 0.0), S: (16.0, 16.0)] | 100 ms
+atlas cell 4 | [P: (48.0, 0.0), S: (16.0, 16.0)] | 60 ms
+PASS Godot native .tres | 4 frames | 400 ms | 10 FPS | loop
+PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched
+
+Round 3 | frame ZIP SHA-256 b6828e7a709464b81c14f55df2efac2662dc66c8a6d79f88ca29678b76ab3527 | native ZIP SHA-256 c9b3f0ba05f245aa32f73d135056369bc841e120f52d034b34298f6d632397c9
+atlas cell 1 | [P: (0.0, 0.0), S: (24.0, 24.0)] | 80 ms
+atlas cell 2 | [P: (24.0, 0.0), S: (24.0, 24.0)] | 160 ms
+atlas cell 3 | [P: (48.0, 0.0), S: (24.0, 24.0)] | 100 ms
+atlas cell 4 | [P: (72.0, 0.0), S: (24.0, 24.0)] | 60 ms
+PASS Godot native .tres | 4 frames | 400 ms | 10 FPS | loop
+PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched
+
+Round 4 | frame ZIP SHA-256 a4600a2e22321cd5c3f794c38318f7df14a425353afcfbd14623c6ec59bce28d | native ZIP SHA-256 a1d38ab2f593f32f96a25bf2cfb7f81c0fb7f9cc0376fd75301396156b374448
+atlas cell 1 | [P: (0.0, 0.0), S: (16.0, 16.0)] | 80 ms
+atlas cell 2 | [P: (16.0, 0.0), S: (16.0, 16.0)] | 160 ms
+atlas cell 3 | [P: (32.0, 0.0), S: (16.0, 16.0)] | 100 ms
+atlas cell 4 | [P: (48.0, 0.0), S: (16.0, 16.0)] | 60 ms
+PASS Godot native .tres | 4 frames | 400 ms | 10 FPS | loop
+PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched
+
+Round 5 | frame ZIP SHA-256 0d955089f0abacf5bdea500d71364673826e05cb076af9e31ce8320662631789 | native ZIP SHA-256 4fb9c4a71cd530fbb1a81ae84a46b66d9e6d6fc465fc1291c4b8fb8c57721cce
+atlas cell 1 | [P: (0.0, 0.0), S: (24.0, 24.0)] | 80 ms
+atlas cell 2 | [P: (24.0, 0.0), S: (24.0, 24.0)] | 160 ms
+atlas cell 3 | [P: (48.0, 0.0), S: (24.0, 24.0)] | 100 ms
+atlas cell 4 | [P: (72.0, 0.0), S: (24.0, 24.0)] | 60 ms
+PASS Godot native .tres | 4 frames | 400 ms | 10 FPS | loop
+PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched

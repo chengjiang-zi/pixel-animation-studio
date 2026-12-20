@@ -7,8 +7,8 @@
 | 路径 | 存储和访问范围 | 证据与限制 |
 |---|---|---|
 | 现有本地演示 | 127.0.0.1 仅供运行它的电脑访问。H2 文件取决于启动目录 | 原演示目录中检测到 pixel-studio.mv.db，未读取或复制用户数据库。旧展示进程不代表当前源码 |
-| 本轮自动化验证 | 本机临时 Tomcat、内存 H2、三个 Chrome 上下文 | [测试摘要](evidence/final-run.txt)显示 69 项和真实浏览器通过。另有[文件 H2 升级](evidence/h2-upgrade.txt)，不等于 MySQL 或 Compose 实测 |
-| Compose 三服务 | 预定仅绑定 127.0.0.1:18768。MySQL 使用命名卷 | 原仓库没有 Compose、Dockerfile 或运行报告。现已准备配置和本机产物，尚未启动，不是公网地址 |
+| 本轮自动化验证 | 五轮普通构建和五轮 Chrome 联调，另用正式 JAR 和临时 H2 文件库 | [73 项及真实浏览器](evidence/acceptance-20261221/README.md)。本轮不含 MySQL 和 Compose 启动 |
+| Compose 三服务 | 预定仅绑定 127.0.0.1:18768。MySQL 使用命名卷 | 当前已准备三服务配置和 9 文件装配包，尚未启动，不是公网地址 |
 | 免费公网 | 必须保留真实 Spring Boot 和持久数据库 | 目前没有经验证的、可长期零支出且无需新凭据的公网地址。不要为课程附加分购买服务 |
 
 本机 PATH 未发现 docker、docker-compose、podman、nerdctl、nginx、mysqld 或 mysql。未在常见路径或服务中找到可用的 Docker Desktop 和引擎。存在 wsl.exe，但当前用户 WSL 注册位置未列出发行版。这不能证明所有磁盘上都不存在软件。未启动 WSL，未检查未授权的远程引擎。本轮未安装或下载软件、未拉镜像、未创建或配置凭据、未运行服务或修改安全设置。

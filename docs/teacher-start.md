@@ -1,8 +1,30 @@
-> 请使用 feat/project-foundation 分支，先按当前 README 操作。下文保留手工启动路径。
+# 教师验收入口与注册排查
 
-# 验收启动：一个 JAR，浏览器一个入口
+请打开 [feat/project-foundation 功能分支](https://github.com/chengjiang-zi/pixel-animation-studio/tree/feat/project-foundation)。默认分支 main 与本次交付不同。请使用新目录并先检查 `git status`，保留已有改动。
 
-这是 H2 单机演示；不需要安装 MySQL 或启动第二个 Node 进程。首次构建需要能下载 Maven 和 npm 依赖。需要 JDK 21、Maven 3.9、Node.js 22 或 24 和项目私有仓库访问权限。请打开[功能分支 feat/project-foundation](https://github.com/chengjiang-zi/pixel-animation-studio/tree/feat/project-foundation)。默认 main 不是验收版本。已有克隆时执行 `git fetch origin` 和 `git switch feat/project-foundation`；如果本地没有该分支，执行 `git switch --track origin/feat/project-foundation`。
+## 推荐使用三角色演示模式
+
+具备 JDK 21、Maven 3.9、Node 22 和 PowerShell 7.1 以上版本时，在仓库根目录运行以下命令。首建需要已有依赖或可用的依赖源。构建成功后，脚本在全新临时目录运行内含 Vue 的 JAR，用本机输入的三份不同口令初始化 H2 文件库。
+
+```powershell
+pwsh -NoProfile -File ./tools/grade.ps1 -Build -Port 18767
+```
+
+已有本次构建时可去掉 `-Build`。只做预检可用 `pwsh -NoProfile -File ./tools/grade.ps1 -CheckOnly -Port 18767`。端口占用时另选空闲端口，不必停止别的程序。按提示依次为 demo_admin、demo_creator、demo_reviewer 输入不同的 12–60 位含字母和数字的口令。终端输入有掩码。无需把口令写到文件，在课堂也不要投屏展示。等待 [健康检查](http://127.0.0.1:18767/api/health) 的 data.status 为 UP，再开[本机页面](http://127.0.0.1:18767/)。停止服务按 Ctrl+C。每次重启演示脚本会换库，上次账号不会自动出现在新库。
+
+## 注册失败时依次检查
+
+1. 先确认打开的是有后端的本机页面，地址以脚本输出为准。GitHub 仓库页、离线答辩页和单独打开的 dist/index.html 均不能注册。看到 Failed to fetch 时先检查服务还在运行、端口和健康接口，再检查是否混用了新旧前端。
+2. 填写 3–50 位字母、数字或下划线用户名。密码用 6–60 个可打印的半角非空格字符，必须含英文字母和数字。点 **注册**。表单中直接按回车默认是登录。
+3. 成功响应 201，前端接着自动登录。若 409，换一个未用过的用户名，或使用已有账号登录。密码错误和用户名不存在都显示同类登录错误。
+4. 注册只得到创作者角色。演示审核或管理请用上面初始化的账号，三个角色应分开浏览器会话。查看“我的权限”确认当前身份。
+5. 没有复现当时的错误时，不猜之前输入了什么。定位问题只记录错误提示和状态码，避免外发 Cookie、口令和请求正文。
+
+[五轮证据](evidence/acceptance-20261221/README.md) · [课堂时间表](defense/script.md) · [运行校验](../README.md#11-测试与覆盖率)
+
+## 旧的单管理员手工引导
+
+下面保留另一套手工启动方式，适用于单独了解管理员初始化。完成上面的三角色启动后**不必再运行以下命令**。
 
 ## 构建
 在仓库根目录执行（PowerShell、bash 均可逐行运行）：

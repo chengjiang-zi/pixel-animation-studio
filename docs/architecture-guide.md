@@ -99,6 +99,9 @@ stateDiagram-v2
 
 ## 3. 事务解决什么，并发还需要什么
 
+**本轮的实际证据**　[ReviewRaceTest](../backend/src/test/java/cn/pixelstudio/ReviewRaceTest.java) 用两个线程和两个 Spring 事务连接同一个隔离 H2。两边都读到 IN_REVIEW 后才允许继续，一个通过，一个驳回。断言恰好一次成功，另一方得到领域冲突，状态、意见和唯一审计记录都与胜方一致。另一用例让写审计失败，检查状态仍待审、意见为空、审计行数为 0。这检验 H2 上的竞争结果，不能推断 MySQL 的锁实现或系统吞吐量。
+
+
 事务把一组数据库修改作为一个整体提交或回滚。看 [ReviewService.java](../backend/src/main/java/cn/pixelstudio/ReviewService.java) 的三个 `@Transactional` 方法。工作流本身没有开启事务，直接在单元测试里构造它也不会得到真实的行锁。
 
 ```mermaid
@@ -332,6 +335,6 @@ flowchart LR
 | 旧版本 42 已有后继 51，能否从 42 再建 52？ | `countRevisions`、`schema.sql` | 工作流拒绝，数据库对 `previous_id` 还有唯一约束 |
 | 将帧时长从 100 改为 150，PNG 不变，旧任务能否应用？ | `GenerationService.apply` | 时长字段不同，返回冲突。应按新素材创建任务 |
 | 把审核通知中的动画编号找出来 | `LiveHub.Change` | 内部事件含编号用于查接收者，发给页面的 JSON 只含类型 |
-| 判断哪些测试能证明真实数据库行锁有效 | `ReviewWorkflowTest.java`、`LiveHubTest.java`、`FoundationTest.java` | 先看是否使用替身、真实数据库和两个并发事务。仅模拟更新返回 0 可验证冲突分支，不能据此证明数据库锁行为 |
+| 区分真实并发和模拟更新返回值 | `ReviewWorkflowTest.java`、`LiveHubTest.java`、`FoundationTest.java` | 再看 ReviewRaceTest 用真实 H2 和两个并发事务检验一次成功。单看模拟更新返回 0 的用例只能验证冲突处理 |
 
 最后可打开 [ReviewWorkflowTest.java](../backend/src/test/java/cn/pixelstudio/ReviewWorkflowTest.java)，尝试逐行解释 `concurrentDecisionDoesNotNotify`、`rejectedRevisionCopiesOnlyAfterLink` 和 `submissionChecksOwnershipBeforeWritingAndPublishing`。每个用例都回答三个问题：输入条件是什么、哪些操作允许发生、哪些副作用必须缺席。这样就能把架构图上的箭头讲成可核对的业务行为。
