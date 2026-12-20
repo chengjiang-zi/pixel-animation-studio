@@ -29,7 +29,7 @@ if ($LASTEXITCODE -ne 0) { throw '离线预检未通过。' }
 
 | 对象 | 通过条件 |
 |---|---|
-| 文件和清单 | 仅允许 [仓库三份配置](../deploy/compose/)、`runtime/pixel.jar`、`runtime/www/index.html` 及入口引用的资源，另有 `SHA256SUMS`。当前一份 JS 加一份 CSS 时共核对 7 个文件。清单无重复、漏项、越界路径或多余条目。每份文件的 SHA-256 同时匹配清单和独立原件。检查固定目录和文件，拒绝空文件、链接和额外目录。 |
+| 文件和清单 | 仅允许 [仓库三份配置](../deploy/compose/)、`runtime/pixel.jar`、`runtime/www/index.html` 、入口引用的资源及两张 PNG 样图，另有 `SHA256SUMS`。当前一份 JS、一份 CSS 和两张 PNG 样图共核对 9 个文件。清单无重复、漏项、越界路径或多余条目。每份文件的 SHA-256 同时匹配清单和独立原件。检查固定目录和文件，拒绝空文件、链接和额外目录。 |
 | 服务和网络 | 仅有 frontend、backend、db，镜像分别为 `nginx:alpine`、`eclipse-temurin:21-jdk`、`mysql:8.4`，均禁止拉取。仅前端发布 `127.0.0.1:18768:80`。前端仅接入 api，数据库仅接入内部 data 网络，后端连接两者。 |
 | 卷和凭据 | MySQL 使用 `mysql_data:/var/lib/mysql`。JAR、Ready.java、站点目录和 Nginx 配置只读绑定，禁止自动创建宿主路径。用户名和两个凭据文件只接受规定的外部必填引用。后端通过配置树接收应用密码，不能挂载数据库管理密码。禁止额外环境项、`env_file` 和包内 `.env` 等附带文件。 |
 | 启动和健康检查 | 数据库使用本机 TCP 探针。后端等待数据库健康，执行 Ready.java 检查 8080 上的 `/api/health`、HTTP 200、`OK` 和 `UP` 标记。前端等待后端健康，经 Nginx 探测同一路径。检查定时参数、静态目录、页面回退、接口转发及 WebSocket 升级指令。 |

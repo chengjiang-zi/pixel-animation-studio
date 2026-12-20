@@ -34,11 +34,16 @@ if not any(name.endswith(".js") for name in assets) or not any(name.endswith(".c
     parser.error("Expected the project's Vite JS and CSS entrypoints")
 source_files = {name: root / "deploy/compose" / name for name in ("compose.yaml","default.conf","Ready.java")}
 source_files.update({"runtime/pixel.jar": jar, "runtime/www/index.html": index})
-for asset in assets:
+# These two public assets are used from Vue templates / CSS, not directly by index.html.
+samples = ("/assets/four.png", "/assets/flying-cat.png")
+for asset in [*assets, *samples]:
     source_files["runtime/www" + asset] = dist / asset.lstrip("/")
 for name, file in source_files.items():
     if not file.is_file() or file.is_symlink() or not file.stat().st_size:
         parser.error(f"Missing, symlinked or empty input: {name}")
+for sample in samples:
+    if (dist / sample[1:]).read_bytes() != (root / "frontend/public" / sample[1:]).read_bytes():
+        parser.error("The bundled sample differs from the source. Rebuild the frontend.")
 out.mkdir(parents=True, exist_ok=False)
 checksums = []
 for name, file in source_files.items():

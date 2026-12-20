@@ -108,6 +108,11 @@ def sources(jar, dist):
     page.close()
     check(page.mounts == 1 and {Path(ref).suffix for ref in page.assets} == {".js", ".css"},
           "前端入口缺少唯一的 #app、模块脚本或样式表。")
+    for filename in ("four.png", "flying-cat.png"):
+        asset = regular(dist / "assets" / filename)
+        source = regular(CONFIG.parents[1] / "frontend/public/assets" / filename)
+        check(asset.read_bytes() == source.read_bytes(), "四帧样图与仓库原图不一致。")
+        files["runtime/www/assets/" + filename] = asset
     for ref in sorted(page.assets):
         files["runtime/www" + ref] = regular(dist / ref[1:])
     return files
@@ -188,10 +193,22 @@ def check_vue(www):
     scripts = [p.read_text(encoding="utf-8") for p in (www / "assets").glob("*.js")]
     check(any("__vue_app__" in js and "#app" in js for js in scripts),
           "前端模块缺少当前 Vue 构建的运行时或挂载点标记。")
+    samples = {"/assets/four.png", "/assets/flying-cat.png"}
+    check(all(any(name in js for js in scripts) for name in samples), "Vue 未包含两份下载样图。")
+    referenced = set()
     for css in (www / "assets").glob("*.css"):
         text = css.read_text(encoding="utf-8")
-        check(text.strip() and not re.search(r"@import\b|url\s*\(", text, re.I),
+        # Only the local, verified sample URLs are expected in this project's CSS.
+        def known(match):
+            path = match.group(2)
+            if path not in samples:
+                return match.group(0)
+            referenced.add(path)
+            return ""
+        remaining = re.sub(r"""url\(\s*(['"]?)(/assets/[\w.-]+)\1\s*\)""", known, text)
+        check(text.strip() and not re.search(r"@import\b|url\s*\(", remaining, re.I),
               "样式表为空或引用了当前装配脚本未收集的资源。")
+    check("/assets/flying-cat.png" in referenced, "登录页缺少飞行猫样图。")
 
 
 def check_mounts(service, expected):

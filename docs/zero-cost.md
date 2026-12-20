@@ -15,6 +15,8 @@
 
 ## 2. 三服务预备包
 
+[离线装配与预检说明](compose-check.md)包括运行前后检查。旧的 7 文件包未带两张样图，不能用作本版验收。
+
 [Compose 配置](../deploy/compose/compose.yaml) · [Nginx 配置](../deploy/compose/default.conf) · [Java 健康检查](../deploy/compose/Ready.java) · [离线装配脚本](../tools/prepare-compose.py)
 
 | 服务 | 本地镜像要求 | 配置意图 |
@@ -25,7 +27,7 @@
 
 三者都指定 pull_policy: never，缺镜像会失败，不应在本次约束下补拉。[Docker 对镜像策略的说明](https://docs.docker.com/reference/compose-file/container-spec/) 和 [依赖健康顺序](https://docs.docker.com/compose/how-tos/startup-order/)。数据库 ping 只表示监听可用，应用是否能连接并建表还要看后端和实际 SQL。前端健康检查经代理访问后端，仍需另验首页和 WebSocket。[Nginx 升级代理说明](https://nginx.org/en/docs/http/websocket.html)。
 
-**已做的检查**：PyYAML 读取结构，检查三服务、健康依赖、仅回环端口、命名卷、内网、只读挂载、禁止拉取和外部必填引用。Java 21 已单独编译 Ready.java。离线装配检查了独立 JAR、Connector/J、SQL、当前业务类、HTML 引用的 JS/CSS，核对 7 个文件 SHA-256。源码与被测 backend/src/main 内容一致。预备包只含上述文件、说明和校验清单，无基础镜像、用户库、个人简历、私钥或口令。
+**已做的检查**：PyYAML 读取结构，检查三服务、健康依赖、仅回环端口、命名卷、内网、只读挂载、禁止拉取和外部必填引用。Java 21 已单独编译 Ready.java。离线装配检查了独立 JAR、Connector/J、SQL、当前业务类、HTML 引用的 JS/CSS 和 Vue、CSS 使用的两张四帧 PNG 样图，核对 9 个文件 SHA-256。源码与被测 backend/src/main 内容一致。预备包只含上述文件、说明和校验清单，无基础镜像、用户库、个人简历、私钥或口令。
 
 **尚未做**：Docker 官方 CLI 解析、镜像与 CPU 架构匹配、Nginx 配置实际解析、容器启动和探针、MySQL 8.4 实库初始化、驱动认证、时区和排序规则、同源 WebSocket、重建保留、备份恢复。打包成功和 Python 解析都不能取代这些验证。没有运行需要初始化新数据库凭据的 mysql-smoke.py。
 
