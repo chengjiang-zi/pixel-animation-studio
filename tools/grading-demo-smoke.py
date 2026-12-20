@@ -36,9 +36,11 @@ def request(client, path, expected=200, verb="GET", form=None, payload=None):
         with client.open(Request(api + path, method=verb, data=data, headers=headers), timeout=8) as r:
             assert r.status == expected, (path, r.status, expected)
             body = r.read()
-            return json.loads(body) if body else None
+            return json.loads(body)["data"] if body else None
     except HTTPError as e:
         assert e.code == expected, (path, e.code, expected)
+        error = json.load(e)
+        assert error["code"] != "OK" and "message" in error and error["data"] is None
 
 def login(name, password, expected=204):
     client = new_client()
@@ -57,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix="pixel-grading-smoke-") as td:
     serve = support["server"]
     default = {k: v for k, v in os.environ.items()
                if not k.startswith(("PIXEL_GRADING_", "PIXEL_ADMIN_", "SPRING_PROFILES_"))}
-    default.update(DB_URL=f"jdbc:h2:file:{(tmp / 'test').as_posix()};MODE=MySQL", DB_USER="sa", DB_PASSWORD="")
+    default.update(DB_URL=f"jdbc:h2:file:{(tmp / 'test').as_posix()};MODE=MySQL;WRITE_DELAY=0", DB_USER="sa", DB_PASSWORD="")
     roles = {name: password() for name in ("ADMIN", "CREATOR", "REVIEWER")}
     seeded = dict(default, PIXEL_GRADING_DISPOSABLE="true",
                   **{f"PIXEL_GRADING_{role}_PASSWORD": value for role, value in roles.items()})
@@ -83,7 +85,7 @@ with tempfile.TemporaryDirectory(prefix="pixel-grading-smoke-") as td:
         assert {row["username"]: row["id"] for row in request(admin, "/admin/users")} == users
         login("demo_reviewer", roles["REVIEWER"], 401)
         assert "ROLE_CREATOR" in request(login("demo_reviewer", changed), "/me")["authorities"]
-    separate = dict(default, DB_URL=f"jdbc:h2:file:{(tmp / 'existing').as_posix()};MODE=MySQL",
+    separate = dict(default, DB_URL=f"jdbc:h2:file:{(tmp / 'existing').as_posix()};MODE=MySQL;WRITE_DELAY=0",
                     PIXEL_ADMIN_USERNAME="existingadmin", PIXEL_ADMIN_PASSWORD=password())
     with serve(command, tmp, separate, api + "/health", tmp / "existing.log"):
         admin = login("existingadmin", separate["PIXEL_ADMIN_PASSWORD"])

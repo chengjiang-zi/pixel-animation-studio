@@ -21,7 +21,7 @@ def client(): return u.build_opener(u.ProxyHandler({}), u.HTTPCookieProcessor(ht
 def req(c, path, method="GET", data=None, content="application/json", expect=200):
     headers = {}
     if method != "GET":
-        with c.open(base+"/csrf", timeout=5) as r: csrf = json.load(r)
+        with c.open(base+"/csrf", timeout=5) as r: csrf = json.load(r)["data"]
         headers[csrf["headerName"]] = csrf["token"]
         if data is not None: headers["Content-Type"] = content
     with c.open(u.Request(base+path, method=method, data=data, headers=headers), timeout=15) as r:
@@ -29,7 +29,7 @@ def req(c, path, method="GET", data=None, content="application/json", expect=200
         return r.read()
 def j(c, path, method="GET", data=None, expect=200):
     b = req(c,path,method,None if data is None else json.dumps(data).encode(),expect=expect)
-    return json.loads(b) if b else None
+    return json.loads(b)["data"] if b else None
 def login(c, name, password):
     req(c,"/login","POST",urlencode({"username":name,"password":password}).encode(),"application/x-www-form-urlencoded",204)
 def chunk(tag, body): return struct.pack(">I",len(body))+tag+body+struct.pack(">I",zlib.crc32(tag+body)&0xffffffff)

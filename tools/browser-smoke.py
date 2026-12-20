@@ -35,7 +35,10 @@ def server(command, cwd, env, url, log):
         for _ in range(120):
             if process.poll() is not None: break
             try:
-                with local.open(url, timeout=1): break
+                with local.open(url, timeout=1) as response:
+                    if url.endswith("/api/health"):
+                        assert json.load(response)["data"]["status"] == "UP"
+                    break
             except OSError: time.sleep(.25)
         else: raise RuntimeError(f"Startup timed out: {log.read_text()[-3000:]}")
         if process.poll() is not None: raise RuntimeError(log.read_text()[-3000:])
@@ -90,6 +93,9 @@ def workflow(base, password):
                 page.on("dialog",lambda dialog:dialog.accept())
             credentials(admin,"smokeadmin",password,"登录")
             expect(admin.get_by_role("heading",name="权限管理")).to_be_visible()
+            role=admin.locator("article").filter(has=admin.get_by_role("heading",name="CREATOR",exact=True))
+            expect(role.get_by_label("新增和修改项目及动画")).to_be_checked()
+            expect(role.get_by_label("删除项目及草稿动画")).to_be_checked()
             admin.get_by_label("用户名",exact=True).fill("smokereview")
             admin.get_by_label("初始密码").fill(password)
             admin.get_by_role("button",name="创建",exact=True).click()
@@ -101,6 +107,11 @@ def workflow(base, password):
             assert assignment.value.status==204
             credentials(reviewer,"smokereview",password,"登录")
             expect(reviewer.get_by_role("heading",name="审核工作台")).to_be_visible()
+            credentials(creator,"smokecreator","abcdef","注册")
+            expect(creator.get_by_role("alert")).to_contain_text("英文字母和数字")
+            with creator.expect_response(lambda r:r.request.method=="POST" and r.url.endswith("/api/login")) as attempt:
+                creator.get_by_label("密码",exact=True).press("Enter")
+            assert attempt.value.status==401
             credentials(creator,"smokecreator",password,"注册")
             creator.get_by_label("项目名称").fill("余因演示")
             creator.get_by_role("button",name="保存",exact=True).click()
@@ -177,7 +188,7 @@ def verify_restart(base, password, expected_sheet):
             credentials(reviewer,"smokereview",password,"登录")
             expect(reviewer.get_by_role("heading",name="审核工作台")).to_be_visible()
             current = reviewer.request.get(base+"/api/me")
-            assert current.status == 200 and current.json()["username"] == "smokereview"
+            assert current.status == 200 and current.json()["data"]["username"] == "smokereview"
             assert reviewer.request.get(base+"/api/admin/users").status == 403
             with reviewer.expect_response(lambda r:r.request.method=="POST" and r.url.endswith("/api/logout")) as logout:
                 reviewer.get_by_role("button", name="退出", exact=True).click()
@@ -212,7 +223,7 @@ if __name__=="__main__":
         env=dict(os.environ,DB_URL="jdbc:h2:mem:browser;MODE=MySQL;DB_CLOSE_DELAY=-1",DB_USER="sa",DB_PASSWORD="",
                  PIXEL_ADMIN_USERNAME="smokeadmin",PIXEL_ADMIN_PASSWORD=password,PIXEL_BACKEND_URL=api)
         if args.restart:
-            env["DB_URL"]=f"jdbc:h2:file:{(tmp / 'demo').as_posix()};MODE=MySQL"
+            env["DB_URL"]=f"jdbc:h2:file:{(tmp / 'demo').as_posix()};MODE=MySQL;WRITE_DELAY=0"
         listen=[f"--server.port={backend}","--server.address=127.0.0.1"]
         if args.jar:
             java=["java","-jar",str(args.jar.resolve()),*listen]

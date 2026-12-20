@@ -10,6 +10,7 @@ import java.util.Optional;
 
 @Repository
 class AnimationRepository {
+    private static final String SEARCH = " WHERE project_id=? AND LOCATE(LOWER(?),LOWER(name))>0";
     private static final RowMapper<Animation> MAPPER = (r,n) -> new Animation(
         r.getLong("id"),r.getLong("project_id"),r.getString("name"),r.getInt("revision"),
         r.getInt("frame_count"),r.getInt("fps"),r.getString("status"),
@@ -20,6 +21,14 @@ class AnimationRepository {
 
     List<Animation> list(long projectId) {
         return jdbc.query("SELECT * FROM animations WHERE project_id=? ORDER BY id DESC",MAPPER,projectId);
+    }
+
+    long count(long projectId,String query) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM animations"+SEARCH,Long.class,projectId,query);
+    }
+
+    List<Animation> page(long projectId,String query,int limit,int offset) {
+        return jdbc.query("SELECT * FROM animations"+SEARCH+" ORDER BY id DESC LIMIT ? OFFSET ?",MAPPER,projectId,query,limit,offset);
     }
 
     Optional<Animation> find(long projectId,long id) {

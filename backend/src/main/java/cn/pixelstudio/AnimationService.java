@@ -18,9 +18,22 @@ public class AnimationService {
 
     public record Animation(long id,long projectId,String name,int revision,int frameCount,int fps,String status,Long reviewerId,String reviewNote) {}
 
+    public record AnimationPage(List<Animation> items,long total,int page,int size) {}
+
     public List<Animation> list(String user,long projectId) {
         projects.get(user,projectId);
         return repository.list(projectId);
+    }
+
+    @Transactional(readOnly=true)
+    public AnimationPage page(String user,long projectId,String query,int page,int size) {
+        if (page<0 || size<1 || size>50 || query.length()>120 || (long)page*size>Integer.MAX_VALUE)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid page, size or search query");
+        projects.get(user,projectId);
+        String q = query.trim();
+        long total = repository.count(projectId,q);
+        var items = repository.page(projectId,q,size,page*size);
+        return new AnimationPage(items,total,page,size);
     }
 
     public Animation get(String user,long projectId,long id) {

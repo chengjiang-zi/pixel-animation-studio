@@ -26,6 +26,11 @@
       <groupId>org.jacoco</groupId><artifactId>jacoco-maven-plugin</artifactId><version>0.8.13</version>
       <executions>
         <execution><goals><goal>prepare-agent</goal></goals></execution>
+        <execution><id>review-core-report</id><phase>verify</phase><goals><goal>report</goal></goals>
+          <configuration><outputDirectory>${project.reporting.outputDirectory}/review-core</outputDirectory>
+            <includes><include>**/ReviewWorkflow.class</include></includes>
+          </configuration>
+        </execution>
         <execution><id>report-and-check</id><phase>verify</phase><goals><goal>report</goal><goal>check</goal></goals>
           <configuration><includes><include>**/*Service.class</include></includes><rules><rule><element>BUNDLE</element><limits><limit><counter>LINE</counter><value>COVEREDRATIO</value><minimum>0.60</minimum></limit></limits></rule></rules></configuration>
         </execution>

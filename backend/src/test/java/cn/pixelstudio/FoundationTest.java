@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(properties="spring.datasource.url=jdbc:h2:mem:pixeltest;MODE=MySQL;DB_CLOSE_DELAY=-1")
+@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={"server.address=127.0.0.1","spring.datasource.url=jdbc:h2:mem:pixeltest;MODE=MySQL;DB_CLOSE_DELAY=-1","pixel.timing.model="})
 @AutoConfigureMockMvc
 class FoundationTest {
     @Autowired MockMvc mvc;
@@ -31,17 +31,43 @@ class FoundationTest {
         assertEquals(OLD,timestamp(table,"created_at",id));
         assertTrue(timestamp(table,"updated_at",id).after(OLD));
     }
+    private static final String TEST_INPUT = "test1234";
+
+    @org.junit.jupiter.api.AfterAll
+    static void browserCheck(@org.springframework.boot.test.web.server.LocalServerPort int port) throws Exception {
+        if (!Boolean.getBoolean("pixel.browser")) return;
+        java.nio.file.Files.deleteIfExists(java.nio.file.Path.of("target/live-browser.ok"));
+        var process = new ProcessBuilder("python","-X","utf8","../tools/live-browser.py",String.valueOf(port))
+            .redirectErrorStream(true).redirectOutput(new java.io.File("target/live-browser.log")).start();
+        try {
+            try (var input = process.getOutputStream()) {
+                input.write(TEST_INPUT.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            assertTrue(process.waitFor(120, java.util.concurrent.TimeUnit.SECONDS), "Browser check timed out");
+            assertEquals(0,process.exitValue(),"Browser check failed, see backend/target/live-browser.log");
+            assertTrue(java.nio.file.Files.readString(java.nio.file.Path.of("target/live-browser.ok")).startsWith("PASS"));
+            System.out.println("PASS real Chrome: WebSocket, timing, approval, ZIP, audit and logout");
+        } finally { if(process.isAlive())process.destroyForcibly(); }
+    }
+
     private void register(String name) throws Exception {
         mvc.perform(post("/api/register").with(csrf()).contentType("application/json")
-            .content(json.writeValueAsString(java.util.Map.of("username",name,"password","test1234")))).andExpect(status().isCreated());
+            .content(json.writeValueAsString(java.util.Map.of("username",name,"password",TEST_INPUT)))).andExpect(status().isCreated());
     }
     private MockHttpSession login(String name) throws Exception {
-        var result=mvc.perform(post("/api/login").with(csrf()).param("username",name).param("password","test1234"))
+        var result=mvc.perform(post("/api/login").with(csrf()).param("username",name).param("password",TEST_INPUT))
             .andExpect(status().isNoContent()).andReturn();
         return (MockHttpSession)result.getRequest().getSession(false);
     }
+    @Test void anonymousLiveAndTimingRequireAuthentication() throws Exception {
+        for (String path : java.util.List.of("/api/live", "/api/projects/1/animations/1/timing", "/api/admin/audit")) {
+            mvc.perform(get(path)).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_REQUIRED"));
+        }
+    }
+
     @Test void healthIsPublic() throws Exception {
-        mvc.perform(get("/api/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
+        mvc.perform(get("/api/health")).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("UP"));
     }
     @Test void loginRequired() throws Exception {
         mvc.perform(get("/api/projects")).andExpect(status().isUnauthorized());
@@ -56,12 +82,12 @@ class FoundationTest {
         var alice=login("alice");var bob=login("bob");
         MvcResult result=mvc.perform(post("/api/projects").session(alice).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Idle\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
-        long id=json.readTree(result.getResponse().getContentAsString()).get("id").asLong();
-        mvc.perform(get("/api/projects/"+id).session(alice)).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Idle"));
+        long id=json.readTree(result.getResponse().getContentAsString()).get("data").get("id").asLong();
+        mvc.perform(get("/api/projects/"+id).session(alice)).andExpect(status().isOk()).andExpect(jsonPath("$.data.name").value("Idle"));
         mvc.perform(get("/api/projects/"+id).session(bob)).andExpect(status().isNotFound());
         markOld("projects",id);
         mvc.perform(put("/api/projects/"+id).session(alice).with(csrf()).contentType("application/json")
-            .content("{\"name\":\"Run\",\"description\":\"Updated\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Run"));
+            .content("{\"name\":\"Run\",\"description\":\"Updated\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.data.name").value("Run"));
         assertUpdated("projects",id);
         mvc.perform(delete("/api/projects/"+id).session(bob).with(csrf())).andExpect(status().isNotFound());
         mvc.perform(delete("/api/projects/"+id).session(alice).with(csrf())).andExpect(status().isNoContent());
@@ -69,7 +95,7 @@ class FoundationTest {
     }
     @Test void logoutInvalidatesSession() throws Exception {
         register("logoutuser"); var session=login("logoutuser");
-        mvc.perform(get("/api/me").session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.username").value("logoutuser"));
+        mvc.perform(get("/api/me").session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.data.username").value("logoutuser"));
         mvc.perform(post("/api/logout").session(session).with(csrf())).andExpect(status().isNoContent());
         assertTrue(session.isInvalid());
         mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
@@ -79,16 +105,16 @@ class FoundationTest {
         var owner=login("animationowner"); var other=login("animationother");
         var project=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Sprite project\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
-        long pid=json.readTree(project.getResponse().getContentAsString()).get("id").asLong();
+        long pid=json.readTree(project.getResponse().getContentAsString()).get("data").get("id").asLong();
         String route="/api/projects/"+pid+"/animations";
         var animation=mvc.perform(post(route).session(owner).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Idle\",\"frameCount\":8,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
-        long aid=json.readTree(animation.getResponse().getContentAsString()).get("id").asLong();
-        mvc.perform(get(route).session(owner)).andExpect(status().isOk()).andExpect(jsonPath("$[0].frameCount").value(8));
+        long aid=json.readTree(animation.getResponse().getContentAsString()).get("data").get("id").asLong();
+        mvc.perform(get(route).session(owner)).andExpect(status().isOk()).andExpect(jsonPath("$.data[0].frameCount").value(8));
         mvc.perform(get(route+"/"+aid).session(other)).andExpect(status().isNotFound());
         markOld("animations",aid);
         mvc.perform(put(route+"/"+aid).session(owner).with(csrf()).contentType("application/json")
-            .content("{\"name\":\"Run\",\"frameCount\":10,\"fps\":20}")).andExpect(status().isOk()).andExpect(jsonPath("$.fps").value(20));
+            .content("{\"name\":\"Run\",\"frameCount\":10,\"fps\":20}")).andExpect(status().isOk()).andExpect(jsonPath("$.data.fps").value(20));
         assertUpdated("animations",aid);
         mvc.perform(delete("/api/projects/"+pid).session(owner).with(csrf())).andExpect(status().isConflict());
         mvc.perform(delete(route+"/"+aid).session(other).with(csrf())).andExpect(status().isNotFound());
@@ -167,10 +193,20 @@ class FoundationTest {
         register("wrongpassuser");
         mvc.perform(post("/api/login").with(csrf()).param("username","wrongpassuser").param("password","wrong1234")).andExpect(status().isUnauthorized());
     }
+    @Test void profileSeparatesRolesAndOperations() throws Exception {
+        register("profilecheck");
+        mvc.perform(get("/api/me").session(login("profilecheck")))
+            .andExpect(jsonPath("$.data.roles",org.hamcrest.Matchers.contains("CREATOR")))
+            .andExpect(jsonPath("$.data.permissions",org.hamcrest.Matchers.hasItem("PROJECT_READ")))
+            .andExpect(jsonPath("$.data.permissions",org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("ROLE_CREATOR"))))
+            .andExpect(jsonPath("$.data.password").doesNotExist())
+            .andExpect(jsonPath("$.data.hash").doesNotExist());
+    }
+
     @Test void currentUserHasCreatorAuthorities() throws Exception {
         register("authorityuser");
         mvc.perform(get("/api/me").session(login("authorityuser"))).andExpect(status().isOk())
-            .andExpect(jsonPath("$.authorities",org.hamcrest.Matchers.hasItems("ROLE_CREATOR","PROJECT_READ","PROJECT_WRITE")));
+            .andExpect(jsonPath("$.data.authorities",org.hamcrest.Matchers.hasItems("ROLE_CREATOR","PROJECT_READ","PROJECT_WRITE")));
     }
     @Test void invalidProjectNameRejected() throws Exception {
         register("invalidproject");
@@ -219,19 +255,27 @@ class FoundationTest {
         long rid=jdbc.queryForObject("SELECT id FROM users WHERE username='reviewassigned'",Long.class);
         var project=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Review project\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
-        long pid=json.readTree(project.getResponse().getContentAsString()).get("id").asLong();
+        long pid=json.readTree(project.getResponse().getContentAsString()).get("data").get("id").asLong();
         String base="/api/projects/"+pid+"/animations";
         var a=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Idle\",\"frameCount\":8,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
-        long aid=json.readTree(a.getResponse().getContentAsString()).get("id").asLong();
+        long aid=json.readTree(a.getResponse().getContentAsString()).get("data").get("id").asLong();
         String route=base+"/"+aid;
         uploadAsset(owner,route,8);
+        mvc.perform(get(route+"/timing").session(other)).andExpect(status().isNotFound());
+        mvc.perform(post(route+"/timing/advice").session(other).with(csrf())).andExpect(status().isNotFound());
         mvc.perform(get("/api/projects/reviewers").session(owner)).andExpect(status().isOk());
         mvc.perform(post(route+"/submit").session(owner).with(csrf()).contentType("application/json").content("{\"reviewerId\":"+rid+"}"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("IN_REVIEW"));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("IN_REVIEW"));
         mvc.perform(get("/api/reviews").session(owner)).andExpect(status().isForbidden());
-        mvc.perform(get("/api/reviews").session(reviewer)).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(aid));
-        mvc.perform(get("/api/reviews").session(other)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/reviews").session(reviewer)).andExpect(status().isOk()).andExpect(jsonPath("$.data[0].id").value(aid));
+        mvc.perform(get("/api/reviews?status=IN_REVIEW&size=1").session(reviewer))
+            .andExpect(jsonPath("$.data[0].id").value(aid));
+        for (String query : java.util.List.of("status=APPROVED","size=1&page=1"))
+            mvc.perform(get("/api/reviews?"+query).session(reviewer)).andExpect(jsonPath("$.data.length()").value(0));
+        for (String query : java.util.List.of("page=-1","size=101","status=DRAFT"))
+            mvc.perform(get("/api/reviews?"+query).session(reviewer)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/reviews").session(other)).andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(0));
         mvc.perform(get("/api/reviews/"+aid+"/asset.png").session(reviewer)).andExpect(status().isOk()).andExpect(content().bytes(samplePNG(8)));
         mvc.perform(get("/api/reviews/"+aid+"/asset.png").session(other)).andExpect(status().isNotFound());
         String decision="/api/reviews/"+aid+"/decision";
@@ -241,14 +285,17 @@ class FoundationTest {
         mvc.perform(post(decision).session(reviewer).with(csrf()).contentType("application/json").content("{\"approved\":true,\"note\":\"again\"}")).andExpect(status().isConflict());
         mvc.perform(put(route).session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Changed\",\"frameCount\":9,\"fps\":12}")).andExpect(status().isConflict());
         mvc.perform(delete(route).session(owner).with(csrf())).andExpect(status().isConflict());
-        var v2=mvc.perform(post(route+"/revision").session(owner).with(csrf())).andExpect(status().isCreated()).andExpect(jsonPath("$.revision").value(2)).andExpect(jsonPath("$.status").value("DRAFT")).andReturn();
-        long newId=json.readTree(v2.getResponse().getContentAsString()).get("id").asLong();
+        assertEquals(java.util.List.of("SUBMIT","APPROVE"),jdbc.queryForList(
+            "SELECT event_action FROM audit_log WHERE animation_id=? ORDER BY id",String.class,aid));
+        mvc.perform(get("/api/admin/audit").session(owner)).andExpect(status().isForbidden());
+        var v2=mvc.perform(post(route+"/revision").session(owner).with(csrf())).andExpect(status().isCreated()).andExpect(jsonPath("$.data.revision").value(2)).andExpect(jsonPath("$.data.status").value("DRAFT")).andReturn();
+        long newId=json.readTree(v2.getResponse().getContentAsString()).get("data").get("id").asLong();
         mvc.perform(get(base+"/"+newId+"/asset.png").session(owner)).andExpect(status().isOk()).andExpect(content().bytes(samplePNG(8)));
         uploadAsset(owner,base+"/"+newId,4);
         mvc.perform(get(route+"/asset.png").session(owner)).andExpect(status().isOk()).andExpect(content().bytes(samplePNG(8)));
         mvc.perform(multipart(route+"/asset").file(new org.springframework.mock.web.MockMultipartFile("file","sheet.png","image/png",samplePNG(4))).session(owner).with(csrf()).param("width","2").param("height","2").param("durations","80")).andExpect(status().isConflict());
         mvc.perform(post(route+"/revision").session(owner).with(csrf())).andExpect(status().isConflict());
-        mvc.perform(get(route).session(owner)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED")).andExpect(jsonPath("$.name").value("Idle"));
+        mvc.perform(get(route).session(owner)).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("APPROVED")).andExpect(jsonPath("$.data.name").value("Idle"));
     }
 
     @Test void rejectedReviewCanBeRevisedAndDraftRemoved() throws Exception {
@@ -258,11 +305,11 @@ class FoundationTest {
         long rid=jdbc.queryForObject("SELECT id FROM users WHERE username='rejectreviewer'",Long.class);
         var project=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Reject project\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
-        long pid=json.readTree(project.getResponse().getContentAsString()).get("id").asLong();
+        long pid=json.readTree(project.getResponse().getContentAsString()).get("data").get("id").asLong();
         String base="/api/projects/"+pid+"/animations";
         var a=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Run\",\"frameCount\":0,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
-        long aid=json.readTree(a.getResponse().getContentAsString()).get("id").asLong();
+        long aid=json.readTree(a.getResponse().getContentAsString()).get("data").get("id").asLong();
         String route=base+"/"+aid;
         mvc.perform(post(route+"/submit").session(owner).with(csrf()).contentType("application/json").content("{\"reviewerId\":"+rid+"}")).andExpect(status().isConflict());
         mvc.perform(put(route).session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Run\",\"frameCount\":8,\"fps\":12}")).andExpect(status().isOk());
@@ -270,9 +317,9 @@ class FoundationTest {
         mvc.perform(post(route+"/submit").session(owner).with(csrf()).contentType("application/json").content("{\"reviewerId\":999999}")).andExpect(status().isBadRequest());
         mvc.perform(post(route+"/submit").session(owner).with(csrf()).contentType("application/json").content("{\"reviewerId\":"+rid+"}")).andExpect(status().isOk());
         mvc.perform(post("/api/reviews/"+aid+"/decision").session(reviewer).with(csrf()).contentType("application/json").content("{\"approved\":false,\"note\":\"Needs timing fix\"}")).andExpect(status().isNoContent());
-        mvc.perform(get(route).session(owner)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REJECTED")).andExpect(jsonPath("$.reviewNote").value("Needs timing fix"));
+        mvc.perform(get(route).session(owner)).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("REJECTED")).andExpect(jsonPath("$.data.reviewNote").value("Needs timing fix"));
         var next=mvc.perform(post(route+"/revision").session(owner).with(csrf())).andExpect(status().isCreated()).andReturn();
-        long newId=json.readTree(next.getResponse().getContentAsString()).get("id").asLong();
+        long newId=json.readTree(next.getResponse().getContentAsString()).get("data").get("id").asLong();
         mvc.perform(delete(base+"/"+newId).session(owner).with(csrf())).andExpect(status().isNoContent());
         mvc.perform(post(route+"/revision").session(owner).with(csrf())).andExpect(status().isCreated());
     }
@@ -286,7 +333,7 @@ class FoundationTest {
         var png=samplePNG(frames);
         mvc.perform(multipart(route+"/asset").file(new org.springframework.mock.web.MockMultipartFile("file","sheet.png","image/png",png))
             .session(owner).with(csrf()).param("width","2").param("height","2").param("durations",String.join(",",java.util.Collections.nCopies(frames,"80"))))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.transparent").value(frames*2)).andExpect(jsonPath("$.partial").value(frames)).andExpect(jsonPath("$.opaque").value(frames));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.transparent").value(frames*2)).andExpect(jsonPath("$.data.partial").value(frames)).andExpect(jsonPath("$.data.opaque").value(frames));
         mvc.perform(get(route+"/asset.png").session(owner)).andExpect(status().isOk()).andExpect(content().bytes(png));
     }
 
@@ -294,10 +341,10 @@ class FoundationTest {
         register("exportowner"); register("exportother");
         var owner=login("exportowner");var other=login("exportother");
         var p=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Export\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
-        long pid=json.readTree(p.getResponse().getContentAsString()).get("id").asLong();
+        long pid=json.readTree(p.getResponse().getContentAsString()).get("data").get("id").asLong();
         String base="/api/projects/"+pid+"/animations";
         var a=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Idle\",\"frameCount\":4,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
-        long aid=json.readTree(a.getResponse().getContentAsString()).get("id").asLong();
+        long aid=json.readTree(a.getResponse().getContentAsString()).get("data").get("id").asLong();
         String route=base+"/"+aid;
         byte[] png=samplePNG(4);
         mvc.perform(multipart(route+"/asset").file(new org.springframework.mock.web.MockMultipartFile("file","sheet.png","image/png",png)).session(owner).with(csrf()).param("width","2").param("height","2").param("durations","80,160,100,60")).andExpect(status().isOk());
@@ -316,14 +363,14 @@ class FoundationTest {
     @Test void processingJobsPreserveAlphaAndRejectStaleApply() throws Exception {
         register("jobowner");register("jobother");var owner=login("jobowner");var other=login("jobother");
         var p=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Jobs\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
-        long pid=json.readTree(p.getResponse().getContentAsString()).get("id").asLong();
+        long pid=json.readTree(p.getResponse().getContentAsString()).get("data").get("id").asLong();
         String base="/api/projects/"+pid+"/animations";
         var a=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json").content("{\"name\":\"Idle\",\"frameCount\":4,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
-        long aid=json.readTree(a.getResponse().getContentAsString()).get("id").asLong();String route=base+"/"+aid;
+        long aid=json.readTree(a.getResponse().getContentAsString()).get("data").get("id").asLong();String route=base+"/"+aid;
         uploadAsset(owner,route,4);
         String jobs=route+"/jobs";
-        var q=mvc.perform(post(jobs).session(owner).with(csrf()).contentType("application/json").content("{\"step\":32}")).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("QUEUED")).andReturn();
-        long jid=json.readTree(q.getResponse().getContentAsString()).get("id").asLong();String job=jobs+"/"+jid;
+        var q=mvc.perform(post(jobs).session(owner).with(csrf()).contentType("application/json").content("{\"step\":32}")).andExpect(status().isCreated()).andExpect(jsonPath("$.data.status").value("QUEUED")).andReturn();
+        long jid=json.readTree(q.getResponse().getContentAsString()).get("data").get("id").asLong();String job=jobs+"/"+jid;
         mvc.perform(get(jobs).session(other)).andExpect(status().isNotFound());
         markOld("animations",aid);
         uploadAsset(owner,route,3);
@@ -332,7 +379,7 @@ class FoundationTest {
         markOld("generation_jobs",jid);
         mvc.perform(get(job+"/source.png").session(owner)).andExpect(content().bytes(samplePNG(4)));
         mvc.perform(get(job+"/source.png").session(other)).andExpect(status().isNotFound());
-        mvc.perform(post(job+"/run").session(owner).with(csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+        mvc.perform(post(job+"/run").session(owner).with(csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("SUCCEEDED"));
         assertUpdated("generation_jobs",jid);
         assertEquals(OLD,timestamp("animations","updated_at",aid));
         byte[] png=mvc.perform(get(job+"/result.png").session(owner)).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
@@ -343,8 +390,8 @@ class FoundationTest {
         mvc.perform(get(route+"/asset.png").session(owner)).andExpect(content().bytes(samplePNG(3)));
         mvc.perform(post(job+"/run").session(owner).with(csrf())).andExpect(status().isConflict());
         var q2=mvc.perform(post(jobs).session(owner).with(csrf()).contentType("application/json").content("{\"step\":32}")).andExpect(status().isCreated()).andReturn();
-        long jid2=json.readTree(q2.getResponse().getContentAsString()).get("id").asLong();
-        mvc.perform(post(jobs+"/"+jid2+"/run").session(owner).with(csrf())).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+        long jid2=json.readTree(q2.getResponse().getContentAsString()).get("data").get("id").asLong();
+        mvc.perform(post(jobs+"/"+jid2+"/run").session(owner).with(csrf())).andExpect(jsonPath("$.data.status").value("SUCCEEDED"));
         mvc.perform(post(jobs+"/"+jid2+"/apply").session(owner).with(csrf())).andExpect(status().isNoContent());
         assertUpdated("animations",aid);
         byte[] actual=mvc.perform(get(route+"/asset.png").session(owner)).andReturn().getResponse().getContentAsByteArray();
@@ -356,20 +403,30 @@ class FoundationTest {
         var owner=login("timingowner");
         var p=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Timing\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
-        long pid=json.readTree(p.getResponse().getContentAsString()).get("id").asLong();
+        long pid=json.readTree(p.getResponse().getContentAsString()).get("data").get("id").asLong();
         String base="/api/projects/"+pid+"/animations";
         var a=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Idle\",\"frameCount\":4,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
-        long aid=json.readTree(a.getResponse().getContentAsString()).get("id").asLong();
+        long aid=json.readTree(a.getResponse().getContentAsString()).get("data").get("id").asLong();
         String route=base+"/"+aid;
         byte[] png=samplePNG(4);
         timingAsset(owner,route,png,"80,160,100,60");
+        mvc.perform(get(route+"/timing").session(owner)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.totalMs").value(400))
+            .andExpect(jsonPath("$.data.firstLongestFrame").value(2));
+        mvc.perform(post(route+"/timing/advice").session(owner).with(csrf()))
+            .andExpect(status().isServiceUnavailable());
         String oldJob=queueTimingJob(owner,route);
+        jdbc.update("UPDATE animation_assets SET created_at=?,updated_at=? WHERE animation_id=?", OLD, OLD, aid);
         // Same PNG, layout and 400 ms total; only the order-specific durations change.
         timingAsset(owner,route,png,"80,120,140,60");
+        assertEquals(1, jdbc.queryForObject("""
+            SELECT COUNT(*) FROM animation_assets
+            WHERE animation_id=? AND created_at=? AND updated_at>?
+            """, Integer.class, aid, OLD, OLD));
         markOld("animations",aid);
         mvc.perform(post(oldJob+"/run").session(owner).with(csrf())).andExpect(status().isOk())
-            .andExpect(jsonPath("$.status").value("SUCCEEDED"));
+            .andExpect(jsonPath("$.data.status").value("SUCCEEDED"));
         mvc.perform(get(oldJob+"/source.png").session(owner)).andExpect(status().isOk()).andExpect(content().bytes(png));
         mvc.perform(get(oldJob+"/result.png").session(owner)).andExpect(status().isOk());
         mvc.perform(post(oldJob+"/apply").session(owner).with(csrf())).andExpect(status().isConflict());
@@ -396,7 +453,7 @@ class FoundationTest {
         String jobs=route+"/jobs";
         var result=mvc.perform(post(jobs).session(owner).with(csrf()).contentType("application/json")
             .content("{\"step\":32}")).andExpect(status().isCreated()).andReturn();
-        return jobs+"/"+json.readTree(result.getResponse().getContentAsString()).get("id").asLong();
+        return jobs+"/"+json.readTree(result.getResponse().getContentAsString()).get("data").get("id").asLong();
     }
 
     @Test void validationErrorsDoNotEchoCredentials() throws Exception {
@@ -432,20 +489,20 @@ class FoundationTest {
         mvc.perform(post("/api/projects").session(other).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Pixel private\",\"description\":\"secret\"}")).andExpect(status().isCreated());
         mvc.perform(get("/api/projects/page").session(owner).param("q","pixel").param("size","2"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(3))
-            .andExpect(jsonPath("$.items.length()").value(2)).andExpect(jsonPath("$.items[0].name").value("Pixel % literal"));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(3))
+            .andExpect(jsonPath("$.data.items.length()").value(2)).andExpect(jsonPath("$.data.items[0].name").value("Pixel % literal"));
         mvc.perform(get("/api/projects/page").session(owner).param("q","pixel").param("size","2").param("page","1"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].name").value("Pixel A"));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.items.length()").value(1)).andExpect(jsonPath("$.data.items[0].name").value("Pixel A"));
         mvc.perform(get("/api/projects/page").session(owner).param("q","%"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1));
         mvc.perform(get("/api/projects/page").session(owner).param("q","动作"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(4));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(4));
         mvc.perform(get("/api/projects/page").session(other).param("q","动作"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(0));
         mvc.perform(get("/api/projects/page").session(owner).param("size","51")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/projects/page").session(owner).param("page","-1")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/projects/page").session(owner))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(4));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(4));
     }
 
     @Test void godotExportPreservesAtlasAndNonUniformTiming() throws Exception {
@@ -453,11 +510,11 @@ class FoundationTest {
         var owner=login("godotowner");var other=login("godotother");
         var project=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Godot fixture\",\"description\":\"Synthetic PNG\"}")).andExpect(status().isCreated()).andReturn();
-        long pid=json.readTree(project.getResponse().getContentAsString()).get("id").asLong();
+        long pid=json.readTree(project.getResponse().getContentAsString()).get("data").get("id").asLong();
         var base="/api/projects/"+pid+"/animations";
         var animation=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Idle\",\"frameCount\":4,\"fps\":10}")).andExpect(status().isCreated()).andReturn();
-        var route=base+"/"+json.readTree(animation.getResponse().getContentAsString()).get("id").asLong();
+        var route=base+"/"+json.readTree(animation.getResponse().getContentAsString()).get("data").get("id").asLong();
         byte[] original=samplePNG(4);
         mvc.perform(multipart(route+"/asset").file(new org.springframework.mock.web.MockMultipartFile("file","sheet.png","image/png",original))
             .session(owner).with(csrf()).param("width","2").param("height","2").param("durations","80,160,100,60")).andExpect(status().isOk());
@@ -485,37 +542,84 @@ class FoundationTest {
         var owner=login("cancelowner");var other=login("cancelother");
         var p=mvc.perform(post("/api/projects").session(owner).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Job lifecycle\",\"description\":\"Test\"}")).andExpect(status().isCreated()).andReturn();
-        long pid=json.readTree(p.getResponse().getContentAsString()).get("id").asLong();
+        long pid=json.readTree(p.getResponse().getContentAsString()).get("data").get("id").asLong();
         String base="/api/projects/"+pid+"/animations";
         var a=mvc.perform(post(base).session(owner).with(csrf()).contentType("application/json")
             .content("{\"name\":\"Idle\",\"frameCount\":4,\"fps\":12}")).andExpect(status().isCreated()).andReturn();
-        String route=base+"/"+json.readTree(a.getResponse().getContentAsString()).get("id").asLong();
+        String route=base+"/"+json.readTree(a.getResponse().getContentAsString()).get("data").get("id").asLong();
         uploadAsset(owner,route,4);
         var queued=mvc.perform(post(route+"/jobs").session(owner).with(csrf()).contentType("application/json")
             .content("{\"step\":32}")).andExpect(status().isCreated()).andReturn();
-        long id=json.readTree(queued.getResponse().getContentAsString()).get("id").asLong();
+        long id=json.readTree(queued.getResponse().getContentAsString()).get("data").get("id").asLong();
         String job=route+"/jobs/"+id;
         mvc.perform(post(job+"/cancel").session(other).with(csrf())).andExpect(status().isNotFound());
         mvc.perform(post(job+"/retry").session(owner).with(csrf())).andExpect(status().isConflict());
-        mvc.perform(post(job+"/cancel").session(owner).with(csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+        mvc.perform(post(job+"/cancel").session(owner).with(csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("CANCELLED"));
         mvc.perform(post(job+"/run").session(owner).with(csrf())).andExpect(status().isConflict());
         mvc.perform(post(job+"/retry").session(owner).with(csrf())).andExpect(status().isConflict());
         mvc.perform(get(job+"/source.png").session(owner)).andExpect(content().bytes(samplePNG(4)));
         var failed=mvc.perform(post(route+"/jobs").session(owner).with(csrf()).contentType("application/json")
             .content("{\"step\":16}")).andExpect(status().isCreated()).andReturn();
-        long failedId=json.readTree(failed.getResponse().getContentAsString()).get("id").asLong();
+        long failedId=json.readTree(failed.getResponse().getContentAsString()).get("data").get("id").asLong();
         String retry=route+"/jobs/"+failedId;
         // Simulate the persisted terminal state left by restart recovery.
         jdbc.update("UPDATE generation_jobs SET status='FAILED',error_summary='Processing interrupted' WHERE id=?",failedId);
         uploadAsset(owner,route,3);
         mvc.perform(post(retry+"/retry").session(other).with(csrf())).andExpect(status().isNotFound());
         mvc.perform(post(retry+"/retry").session(owner).with(csrf())).andExpect(status().isOk())
-            .andExpect(jsonPath("$.status").value("QUEUED")).andExpect(jsonPath("$.errorSummary").doesNotExist());
+            .andExpect(jsonPath("$.data.status").value("QUEUED")).andExpect(jsonPath("$.data.errorSummary").doesNotExist());
         mvc.perform(get(retry+"/source.png").session(owner)).andExpect(content().bytes(samplePNG(4)));
-        mvc.perform(post(retry+"/run").session(owner).with(csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUCCEEDED"));
+        mvc.perform(post(retry+"/run").session(owner).with(csrf())).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("SUCCEEDED"));
         mvc.perform(post(retry+"/cancel").session(owner).with(csrf())).andExpect(status().isConflict());
         mvc.perform(post(retry+"/apply").session(owner).with(csrf())).andExpect(status().isConflict());
         mvc.perform(get(route+"/asset.png").session(owner)).andExpect(content().bytes(samplePNG(3)));
     }
-}
 
+    @Test void jsonEnvelopePreservesObjectsArraysAndErrors() throws Exception {
+        register("envelopetest");
+        var session = login("envelopetest");
+        mvc.perform(get("/api/csrf")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.code").value("OK")).andExpect(jsonPath("$.message").value(""))
+            .andExpect(jsonPath("$.data.token").isNotEmpty());
+        mvc.perform(get("/api/projects").session(session)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data").isArray()).andExpect(jsonPath("$.code").value("OK"));
+        mvc.perform(get("/api/admin/users").session(session)).andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.data").value(org.hamcrest.Matchers.nullValue()))
+            .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+    }
+
+    @Test void writeWithoutDeleteCannotRemoveOwnedProject() throws Exception {
+        register("nodeleteuser");
+        jdbc.update("INSERT INTO roles(code,name) VALUES ('EDITOR_ONLY','Editor only')");
+        jdbc.update("""
+            INSERT INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r
+            CROSS JOIN permissions p WHERE r.code='EDITOR_ONLY' AND p.code IN ('PROJECT_READ','PROJECT_WRITE')
+            """);
+        jdbc.update("""
+            UPDATE user_roles SET role_id=(SELECT id FROM roles WHERE code='EDITOR_ONLY')
+            WHERE user_id=(SELECT id FROM users WHERE username='nodeleteuser')
+            """);
+        var editor = login("nodeleteuser");
+        var response = mvc.perform(post("/api/projects").with(csrf()).session(editor)
+            .contentType("application/json").content("{\"name\":\"Editable\",\"description\":\"\"}"))
+            .andExpect(status().isCreated()).andReturn().getResponse();
+        String url = "/api/projects/" + json.readTree(response.getContentAsString()).at("/data/id").asLong();
+        mvc.perform(delete(url).session(editor).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(get(url).session(editor)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.name").value("Editable"));
+        jdbc.update("""
+            INSERT INTO role_permissions(role_id,permission_id) SELECT r.id,p.id FROM roles r
+            CROSS JOIN permissions p WHERE r.code='EDITOR_ONLY' AND p.code='PROJECT_DELETE'
+            """);
+        mvc.perform(delete(url).session(login("nodeleteuser")).with(csrf()))
+            .andExpect(status().isNoContent()).andExpect(content().string(""));
+    }
+
+    @Test void internalErrorsDoNotExposeTechnicalDetails() throws Exception {
+        var response = new ApiErrors().unexpected(new IllegalStateException("sensitive diagnostic"));
+        assertEquals(500, response.getStatusCode().value());
+        assertEquals("INTERNAL_SERVER_ERROR", response.getBody().code());
+        assertFalse(json.writeValueAsString(response.getBody()).contains("sensitive diagnostic"));
+        assertNull(response.getBody().data());
+    }
+}

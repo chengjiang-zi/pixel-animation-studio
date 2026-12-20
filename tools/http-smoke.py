@@ -6,7 +6,7 @@ def client():
 def req(c,path,method='GET',body=None,expected=200,form=False):
     h={}
     if method!='GET':
-        with c.open(base+'/csrf',timeout=4) as r: token=json.load(r)
+        with c.open(base+'/csrf',timeout=4) as r: token=json.load(r)["data"]
         h[token['headerName']]=token['token']
         if body is not None:
             if form:
@@ -18,18 +18,29 @@ def req(c,path,method='GET',body=None,expected=200,form=False):
         with c.open(u.Request(base+path,data=body,headers=h,method=method),timeout=5) as r: status=r.status;data=r.read()
     except e.HTTPError as ex: status=ex.code;data=ex.read()
     assert status==expected,(path,status,data[:300])
-    return json.loads(data) if data and status<300 else None
+    if not data:
+        assert status < 300, (path,status)
+        return None
+    result=json.loads(data)
+    if status>=400:
+        assert result["code"]!="OK" and "message" in result and result["data"] is None,path
+        return result
+    assert result["code"]=="OK" and result["message"]=="",path
+    return result["data"]
 a=client();b=client();admin=client()
 for _ in range(20):
     try:
-        req(a,'/health');break
+        assert req(a,'/health')['status']=='UP';break
     except OSError:time.sleep(.5)
 else:raise RuntimeError('Server did not start')
 req(a,'/projects',expected=401)
+invalid=req(a,'/register','POST',{'username':'ab','password':'abcdef'},400)
+assert {'username','password'} <= invalid['fields'].keys()
 req(a,'/register','POST',{'username':'alice','password':'test1234'},201)
 req(a,'/login','POST',{'username':'alice','password':'test1234'},204,True)
 req(b,'/register','POST',{'username':'bob','password':'test1234'},201)
 req(b,'/login','POST',{'username':'bob','password':'test1234'},204,True)
+assert {'PROJECT_WRITE','PROJECT_DELETE'} <= set(req(a,'/me')['authorities'])
 p=req(a,'/projects','POST',{'name':'Sprite','description':'test'},201)
 pid=p['id'];path=f'/projects/{pid}/animations'
 x=req(a,path,'POST',{'name':'Idle','frameCount':8,'fps':12},201);aid=x['id']
