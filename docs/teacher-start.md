@@ -27,6 +27,8 @@ java -jar backend/target/pixel-studio-0.1.0-SNAPSHOT.jar --server.address=127.0.
 macOS/Linux 可用 `export PIXEL_ADMIN_USERNAME=demo_admin`、`read -rsp '设置管理员密码: ' PIXEL_ADMIN_PASSWORD; export PIXEL_ADMIN_PASSWORD` 后执行同一条 Java 命令。浏览器打开 http://127.0.0.1:8080/。默认在启动目录的 `storage` 下保存 H2 数据；管理员已存在时，重启不重置密码。用 Ctrl+C 停止，不要删除工作数据库。
 
 ## 验收账户和演示
+[Windows 从零交接](windows-handoff.md) 提供独立演示库和四帧练习素材。想一次准备三角色，可用 [临时 H2 的 grading-demo 配置](grading-demo.md)；它是运行选项，不是 Maven 的 -Pdemo。以下为手工设账号的路径。
+
 1. 管理员：用刚设置的账号登录，打开权限管理，建独立审核账户。保存角色时去掉创作者，只勾选审核员。
 2. 创作者：用独立会话自行注册，建立项目和动画；上传 PNG，运行并应用处理结果，再提交审核。
 3. 审核员：用独立浏览器会话登录，打开审核工作台，核对图与时长并通过。回创作者打开已审核版本，下载 ZIP 或创建下一版。

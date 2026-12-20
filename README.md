@@ -1,15 +1,28 @@
 # 智能像素动画生成与管理平台
-Vue 3 + Spring Boot 3.5 + Java 21 + JDBC；H2 本地开发，MySQL 待实库验收。
 
-## 快速启动
-**验收推荐：** 用 Maven 把 Vue 打进同一个 JAR，只启动一个进程。见 [一站式启动及三角色演示](docs/teacher-start.md)。
+面向独立游戏素材制作：创作者导入 PNG 精灵表、设置每帧时长，审核员确认版本后，可导出保留帧序和时长的动画资源。项目管理、后端权限、审核与版本记录是主流程；像素颜色处理是确定性的量化，不是生成式 AI。
 
-**日常开发：** 安装 JDK 21、Maven 3.9、Node.js 22 或 24。终端一：`cd backend && mvn spring-boot:run`，默认持久化 H2。管理员首次启动前通过环境变量 PIXEL_ADMIN_USERNAME、PIXEL_ADMIN_PASSWORD 设置自选账号密码。终端二：`cd frontend && npm ci && npm run dev`，打开 Vite 显示的本地地址。普通用户自行注册，管理员可配置审核员账号及角色。不要提交真实密码。
-## 已实现
-注册登录、项目/动画 CRUD、RBAC、审核与版本链、PNG 精灵表上传、实际 alpha 统计、逐帧毫秒时长、审核员素材预览与原素材下载。已审核版本独立保存，下一版本可更换素材。支持逐帧 PNG + JSON + 原图 ZIP 导出；持久化像素颜色量化任务、处理前后对照与显式应用；另支持 Godot 4 SpriteFrames 导出，生成式 AI 仍待开发。
-## 测试
-先在 `frontend` 执行 `npm ci` 和 `npm run build`，再回到仓库根目录执行 `mvn -f backend/pom.xml -Pdemo clean verify`，生成带 Vue 的单 JAR。缺少 `frontend/dist/index.html` 时，演示构建会直接提示补做前端构建。只跑后端可直接执行 `mvn -f backend/pom.xml clean verify`，不需要 Node。两条验证路径都检查 JaCoCo Service 行覆盖率 60% 门槛。备用命令为 `bash tools/direct-test.sh`（需准备官方依赖）。详见 [运行验证](docs/runtime-verification.md) 和 [审核工作流](docs/review-workflow.md)。MySQL 实库仍待验证；核心业务已通过 [Chromium 浏览器端到端验收](docs/browser-acceptance.md)。
-## 数据
-用户、角色、权限、两张关联表、项目、动画、生成任务、初始化标记、版本链、动画素材；素材表保存原始 PNG 及单帧尺寸、列数、有序毫秒时长。素材更换、审核、版本创建在事务中进行。
-## 项目搜索与接口错误
-项目列表支持按名称或描述搜索、服务端分页（每页12条），所有查询仅返回登录者自己拥有的项目。接口 `GET /api/projects/page?q=&page=0&size=12` 返回 items、total、page、size；size 范围 1–50。旧列表接口保持兼容。常见 API/认证错误统一 JSON，详见 [错误约定](docs/api-errors.md)。
+**在 Windows 上接手：先打开 [本地交接与答辩演练](docs/windows-handoff.md)。** 验收版本在 `feat/project-foundation`，不在默认 `main`。
+
+## 启动与验收
+
+- JDK 21、Maven 3.9、Node.js 22 或 24，Vue 3.5.13 / Vite 6.3.5 + Spring Boot 3.5.0 / Spring Security / JDBC，默认持久化 H2。
+- 在 `frontend` 执行 `npm ci` 和 `npm run build`；回根目录执行 `mvn -f backend/pom.xml -Pdemo clean verify`。然后按 [启动手册](docs/teacher-start.md) 跑单 JAR，访问 [本机页面](http://127.0.0.1:8080/)。
+- 课堂三个账号：`demo_admin`、`demo_creator`、`demo_reviewer`。按 [独立临时库的三角色指南](docs/grading-demo.md) 首次生成，密码只在本机设置，不提交。普通日常开发模式不会自动生成这三个账号。[配置参考](.env.example) 不会被 Spring 自动加载。
+- [五分钟演示与问答](docs/browser-acceptance.md) · [验收索引：架构、数据、路由与证据](docs/acceptance-index.md) · [实测记录](docs/runtime-verification.md)。
+
+## 测试与加分证据
+
+后端单独验收：`mvn -f backend/pom.xml clean verify`；输出覆盖率报告 `backend/target/site/jacoco/index.html`，Service 行覆盖率低于 60% 会失败。[验收索引](docs/acceptance-index.md) 列出测试与具体评分点。打包版另有 [Chromium 浏览器自动化](tools/browser-smoke.py)；基础要求达标后可申报测试进阶，老师评定。H2 与 MySQL 分开记录，尚未验证 MySQL 实库。下图是云端实测证据；Windows 现场仍应重新跑测试并展示当次报告。老师访问与演示计时待确认。
+
+![2026-12-20 云端 JaCoCo 报告，覆盖 261 行、总计 277 行](docs/evidence/service-coverage.jpg)
+
+Service 行覆盖率是 (277−16)/277 = 94.22%。图中的 90% 是指令覆盖率，不是行覆盖率。
+
+## 学生交接信息（私有课堂材料）
+
+| 姓名 | 学号 | 人数与分工 |
+| --- | --- | --- |
+| 本人填写 | 本人填写 | 单人项目。本人完成、修改和复核的具体内容由本人据实填写。 |
+
+框架依赖见 [后端 POM](backend/pom.xml) 与 [前端锁文件](frontend/package-lock.json)。示例精灵表是合成测试素材。AI 辅助的记录和当前缺项见 [prompts.md](docs/prompts.md)，保留真实提示和可核对的修改；不要编造历史提示或个人贡献。
