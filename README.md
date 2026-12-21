@@ -146,6 +146,8 @@ pwsh -NoProfile -File ./tools/grade.ps1
 
 ## 11. 测试与覆盖率
 
+[逐函数讲解与源码定位](docs/test-methods.md) · [四帧飞行猫样图](frontend/public/assets/flying-cat.png) · [备用四帧样图](frontend/public/assets/four.png)
+
 在根目录运行 `mvn -f backend/pom.xml clean verify` 即可测试后端。已启动的演示使用独立 JAR。重新打包前端时按第 9 节带 -Pdemo 执行。
 
 [73 项测试与源码](docs/test-cases.md) · [五轮原始汇总](docs/evidence/acceptance-20261221/runs.json) · [Maven 摘录](docs/evidence/acceptance-20261221/maven.txt) · [任务书核查](docs/course-audit.md)
