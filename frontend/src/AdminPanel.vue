@@ -19,6 +19,31 @@ function rights(ids){
  const all=new Set(roles.value.filter(r=>ids.includes(r.id)).flatMap(r=>r.permissionIds))
  return permissions.value.filter(p=>all.has(p.id)).map(p=>permissionNames[p.code]||p.name).join('、')||'无'
 }
+// 从服务端返回的角色里追加一个。保留已有角色，直到点保存才提交。
+function appendRole(u,select){
+ const role=availableRoles.value.find(r=>String(r.id)===select.value)
+ if(role&&!u.selected.includes(role.id))u.selected=[...u.selected,role.id]
+ select.value=''
+}
+// 逐项列出权限来源，方便判断移除某个角色后还有谁授予同一权限。
+function sources(ids,permissionId){
+ return roles.value.filter(r=>ids.includes(r.id)&&r.permissionIds.includes(permissionId)).map(r=>r.name).join('、')
+}
+// 模板只修改角色草稿。按权限代码匹配当前数据库 ID，绝不包含受保护的后台管理权限。
+const presets=[
+ {name:'只读项目',codes:['PROJECT_READ']},
+ {name:'创作（不含删除）',codes:['PROJECT_READ','PROJECT_WRITE']},
+ {name:'创作和删除',codes:['PROJECT_READ','PROJECT_WRITE','PROJECT_DELETE']},
+ {name:'仅审核分配的动画',codes:['ANIMATION_REVIEW']}
+]
+function applyPreset(r,select){
+ const preset=presets.find(item=>item.name===select.value)
+ select.value=''
+ if(!preset)return
+ const ids=availablePermissions.value.filter(p=>preset.codes.includes(p.code)).map(p=>p.id)
+ if(ids.length!==preset.codes.length){error.value='模板所需权限不齐，请刷新管理数据。';return}
+ r.selected=ids
+}
 const isProtected=u=>u.username===props.username||roles.value.some(r=>r.code==='ADMIN'&&u.roleIds.includes(r.id));
 const json=(method,body)=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 const relogin='相关用户重新登录后生效。';
@@ -237,10 +262,26 @@ onMounted(()=>run());
    <form @submit.prevent="saveRoles(u)">
     <fieldset :disabled="locked">
      <legend>分配角色</legend>
+     <div class="quick">
+      <label>快速添加角色
+       <select @change="appendRole(u,$event.target)">
+        <option value="">选择要追加的角色</option>
+        <option v-for="r in availableRoles" :key="r.id" :value="r.id" :disabled="u.selected.includes(r.id)">{{r.name}}（{{r.code}}）</option>
+       </select>
+      </label>
+      <button type="button" class="secondary" :disabled="!changed(u.selected,u.roleIds)" @click="u.selected=[...u.roleIds]">撤销角色更改</button>
+     </div>
  <p class="access">已保存的权限 · {{rights(u.roleIds)}}</p><p v-if="changed(u.selected,u.roleIds)" class="pending">保存后 · {{rights(u.selected)}}</p>
      <div class="choices">
+
       <label v-for="r in availableRoles" :key="r.id" class="choice"><input type="checkbox" :value="r.id" v-model="u.selected">{{r.name}}</label>
      </div>
+     <details class="origin">
+      <summary>查看权限来源（按当前勾选预览）</summary>
+      <dl><template v-for="p in availablePermissions" :key="p.id">
+       <dt>{{permissionNames[p.code]||p.name}}</dt><dd>{{sources(u.selected,p.id)||'未授予'}}</dd>
+      </template></dl>
+     </details>
     </fieldset>
     <div class="actions">
      <button type="submit" :disabled="locked" :aria-describedby="'admin-user-'+u.id+' admin-relogin'">保存角色</button>
@@ -291,6 +332,16 @@ onMounted(()=>run());
    <form @submit.prevent="savePerms(r)">
     <fieldset :disabled="locked">
      <legend>分配权限</legend>
+     <div class="quick">
+      <label>权限模板
+       <select @change="applyPreset(r,$event.target)">
+        <option value="">选择模板替换勾选项</option>
+        <option v-for="preset in presets" :key="preset.name" :value="preset.name">{{preset.name}}</option>
+       </select>
+      </label>
+      <button type="button" class="secondary" :disabled="!changed(r.selected,r.permissionIds)" @click="r.selected=[...r.permissionIds]">撤销权限更改</button>
+     </div>
+     <p>可继续逐项勾选。只想修改一个人时，请新建专用角色并单独分配。</p>
  <p>已选择 {{r.selected.length}} 项。修改后会影响所有使用该角色的用户。</p>
      <div class="choices">
       <label v-for="p in availablePermissions" :key="p.id" class="choice"><input type="checkbox" :value="p.id" v-model="r.selected">{{permissionNames[p.code]||p.name}}</label>
@@ -350,4 +401,12 @@ legend{padding:0;color:#bac8d9}
  .choice{min-height:44px}
 }
 @media(max-height:480px){.feedback{position:static}}
+.quick{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
+.quick label{min-width:0;flex:1 1 235px;max-width:420px}
+.quick select{display:block;width:100%;min-width:0;min-height:44px;margin-top:4px;padding:8px 10px;background:#101a29;color:#eef6ff;border:1px solid #718399;border-radius:8px;font-size:16px}
+.origin{margin-top:8px;color:#b7c9df;overflow-wrap:anywhere}
+.origin summary{cursor:pointer;color:#93efd0;padding:8px 0}
+.origin dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.origin dd{margin:0;color:#edf6ff}
+.quick select:focus-visible,.origin summary:focus-visible{outline:3px solid #ffd881;outline-offset:3px}
 </style>

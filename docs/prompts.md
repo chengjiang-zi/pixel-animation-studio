@@ -153,3 +153,7 @@ Codex 辅助修改登录和预览交互（frontend/src/App.vue、AssetPreview.vu
 ## 前端答辩流程优化
 
 用户原文「然后你把所有前端做优化」。Codex 修改 frontend/src 下 App、AdminPanel、AssetPreview、AuditPanel 和 GenerationPanel 五个 Vue 组件，补充 tools/live-browser.py 的演示账号提示、四帧载入、权限预览与撤销检查。本人修改与复核情况待本人填写。
+
+## 管理员权限下拉菜单
+
+原文「管理员应该是不是有更详细的权限自定义修改功能多一个下拉菜单怎么样你看」。Codex 在 frontend/src/AdminPanel.vue 添加角色追加、权限来源、模板和撤销，在 tools/live-browser.py 添加交互检查。沿用原有服务端角色授权接口。
