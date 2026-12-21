@@ -222,7 +222,7 @@ onMounted(async()=>{
 <div class="study"><div class="strip" role="img" aria-label="四帧样图，飞行猫在四帧中起伏"></div><div class="beats"><span>80 ms</span><span>160 ms</span><span>100 ms</span><span>60 ms</span></div></div>
 <p>从一张 PNG 开始，逐帧调整节奏。提交给审核员后，保留版本和意见，导出帧包或 Godot 资源。</p></div>
 <div class="panel auth"><h2>{{demoHint ? demoHint[0]+'登录' : '开始创作'}}</h2>
-<p v-if="demoHint" class="hint">使用启动时第{{demoHint[1]}}个弹窗设置的密码，点击「登录」。<br>{{demoHint[2]}}</p>
+<p v-if="demoHint" class="hint">使用演示账号密码直接登录，无需注册。手动设置时对应第{{demoHint[1]}}个密码。<br>{{demoHint[2]}}</p>
 <p v-else>已有账号请登录。首次使用请填写新用户名和密码，点击「注册」后自动登录为创作者。</p>
 <p v-if="demoId && username!==demoId"><button class="secondary" @click="username=demoId;password=''">恢复本窗口演示账号</button></p>
 <form aria-describedby="register-rules" :aria-busy="busy" @submit.prevent="run($event.submitter?.value==='register'?register:login)"><label>用户名<input v-model.trim="username" placeholder="3–50 位字母、数字或下划线" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
