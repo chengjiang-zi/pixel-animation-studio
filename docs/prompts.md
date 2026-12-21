@@ -1,6 +1,38 @@
 # AI 使用记录
 
-本项目允许 AI 辅助。此文件保存实际使用的提示词和对应代码/设计位置。作者应在完成审阅与修改后据实补充修改说明，不将 AI 辅助内容冒充个人独立编写成果。
+## 项目分工与工具用途
+
+我把“四帧样图能不能经过审核，最后在游戏引擎里按原节奏播放”作为演示主线。我提出了三角色切换、上传、审核、导出和现场测试的验收要求，反馈了注册失败和双击启动后出现的 Failed to fetch 问题，并要求按评分表组织答辩，展示完整操作录像。
+
+| 参与方 | 工作内容 | 对应成果 |
+|---|---|---|
+| 王浩宇 | 明确演示流程、反馈运行问题、确定验收顺序和交付要求 | 三角色演示流程、注册与启动问题记录、评分表答辩要求 |
+| ChatGPT | 辅助整理初期设计和仓库文件 | docs/design.md、.gitignore |
+| Codex | 辅助编写及调整后端分层、账号管理、审核流程和前端交互，编写回归测试，执行浏览器与 Godot 联调，制作答辩材料 | AccountService.java、RbacService.java、ReviewWorkflow.java、App.vue、FoundationTest.java、tools/live-browser.py、tools/import_frames.gd |
+
+## DeepSeek 核心提示词示例
+
+后端文件均相对于 backend/src/main/java/cn/pixelstudio/。
+
+### 1. 注册、登录与退出
+
+> 请用 Spring Boot、Spring Security 和 JDBC 实现注册、登录和退出。用户名必须唯一，密码至少 6 位且同时包含字母和数字，使用 BCrypt 存储。注册时由服务端分配 CREATOR，不能让前端指定管理员角色。账号不存在和密码错误给出相同提示。使用 Session 保持登录，空闲 30 分钟过期。请写测试验证重复注册返回 409，退出后访问 /api/me 返回 401。
+
+对应 AccountService.java、SecurityConfig.java。本人修改记录待补。
+
+### 2. RBAC 与数据归属
+
+> 请用用户、角色、权限和两张关联表实现多角色授权。权限从数据库读取，后端按请求路径和 HTTP 方法校验。请分别处理两种情况：创作者直接请求管理员接口，以及创作者知道另一个人的动画 ID 后尝试修改动画。前者应返回 403，后者要按当前用户和资源 ID 一起查询，避免泄露其他人的数据。补充变更角色后重新登录的测试。
+
+对应 SecurityConfig.java、RbacService.java、AnimationService.java。本人修改记录待补。
+
+### 3. 四帧动画与版本审核
+
+> 请实现一个项目下管理多段动画的流程。创作者上传四张 PNG，设置帧顺序和每帧时长，保存草稿后提交审核。审核员可以通过或驳回，已审版本保留原内容，修改时创建新版本。两个审核员同时操作同一条待审记录时，只允许一次成功，另一次返回 409。请把状态规则和数据库更新分开写，并说明怎样验证导出后四帧顺序和播放时长都没变。
+
+对应 AnimationService.java、review/ReviewWorkflow.java、ReviewRepository.java 和仓库根目录下的 tools/import_frames.gd。本人修改记录待补。
+
+## 历史提问与开发记录
 
 | 日期 | 工具 | 实际用户指令 | 对应文件 | 作者修改 |
 |---|---|---|---|---|

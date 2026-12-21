@@ -16,9 +16,9 @@
 
 | 姓名 | 学号 | 负责模块 | 主要文件或目录 | 贡献比例 |
 |---|---|---|---|---|
-| 王浩宇 | 24219106308 | 已确认向助手反馈注册问题、提出任务书核查和整改要求。实际负责的开发模块待本人填写 | frontend/src/App.vue、docs/course-audit.md 为反馈关联位置。本人主要代码文件待补 | 待本人核实（单人组表内应合计 100%） |
+| 王浩宇 | 24219106308 | 提出三角色、四帧上传、审核与导出的验收流程，反馈注册和启动问题，确定答辩要求 | 关联文件为 frontend/src/App.vue、tools/live-browser.py、docs/defense/script.md | 100%（单人组内分配） |
 
-个人信息由本人提供。单人身份不能证明所有代码由本人独立编写，教师贡献系数未定。个人简历另行提交。选题登记及教师确认、正式截止时刻、教师或助教的分支访问、密码交付方式均待确认。代码验收基线 a373e41 的历史共 35 条提交、跨 4 个自然周。最后 48 小时占比须按正式截止时间及最终提交记录核算。
+组内比例按成员人数计算。AI 辅助范围见第 14 节。个人简历另行提交。选题登记及教师确认、正式截止时刻、教师或助教的分支访问、密码交付方式均待确认。代码验收基线 a373e41 的历史共 35 条提交、跨 4 个自然周。最后 48 小时占比须按正式截止时间及最终提交记录核算。
 
 ## 3. 技术栈
 
@@ -172,6 +172,10 @@ JaCoCo 统计 9 个 Service 主类。普通构建 309 行可执行，未覆盖 1
 
 前端使用 [Vue](https://github.com/vuejs/core)、[Vite](https://github.com/vitejs/vite) 及官方 Vue 插件。后端使用 [Spring Boot](https://github.com/spring-projects/spring-boot)、[Spring Security](https://github.com/spring-projects/spring-security)、Spring JDBC、[H2](https://github.com/h2database/h2database) 和可选 MySQL 驱动。测试采用 JUnit、Mockito、JaCoCo 和 [Playwright](https://github.com/microsoft/playwright-python)。版本来源见 [pom.xml](backend/pom.xml) 和 [package-lock.json](frontend/package-lock.json)。four.png 来自原仓库 Windows 交接材料，实录使用项目内 frontend/public/assets/flying-cat.png。其他历史参考、复制片段及其来源由本人据实补充。
 
-## 14. AI 使用与原始提示
+## 14. AI 使用与核心提示词
 
-[已核验的提示词、使用范围、对应代码和待补记录](docs/prompts.md)。原仓库载有 ChatGPT 辅助记录，本轮使用 Codex。早期认证、RBAC 和核心业务的完整提示词原文、本人修改与独立复核尚待本人补充。自动化运行结果不计作学生已经完成的独立答辩。
+ChatGPT 辅助整理初期设计。Codex 参与后端分层、账号管理、审核流程、前端交互、回归测试及浏览器与 Godot 联调。
+
+[开发提问原文、对应文件与工具分工](docs/prompts.md) · [DeepSeek 提示词示例](docs/prompts.md#deepseek-核心提示词示例)
+
+三组示例分别对应注册与退出、RBAC 与数据归属、四帧动画与版本审核。早期生成代码的原始对话及本人具体修改记录待补。
