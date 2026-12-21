@@ -160,3 +160,7 @@ Codex 辅助修改登录和预览交互（frontend/src/App.vue、AssetPreview.vu
 ## Docker 三服务
 
 用户原文「我们要不也做一下吧」。Codex 将 Compose 本地前端端口与课堂 JAR 分开，补充 tools/start-compose.ps1 和离线检查。未安装 Docker 或实际启动容器。
+
+## Windows 三服务联调
+
+用户原文「可以，允许安装 Docker、下载这三个镜像，配置本机临时数据库密码，直接帮我做完并测试好，不要花钱，也不要影响原来的答辩网站。一直到做完为止」。Codex 编写 deploy/compose/windows 中的命名卷装配、启动和复测脚本，并在独立 MySQL 库完成注册、四帧上传和重启回读。

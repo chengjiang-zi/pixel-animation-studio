@@ -189,3 +189,7 @@ ChatGPT 辅助整理初期设计。Codex 参与后端分层、账号管理、审
 [开发提问原文、对应文件与工具分工](docs/prompts.md) · [DeepSeek 提示词示例](docs/prompts.md#deepseek-核心提示词示例)
 
 三组示例分别对应注册与退出、RBAC 与数据归属、四帧动画与版本审核。早期生成代码的原始对话及本人具体修改记录待补。
+
+## Docker Compose 三服务实测更新
+
+Windows 本机命名卷版已通过 Nginx、Spring Boot、MySQL 三服务启动和停止后再启动测试，回读中文项目和四帧 PNG 一致。仅 Nginx 发布 127.0.0.1:18769。详见[实测记录与复现步骤](deploy/compose/windows/验证说明.md)。原绑定挂载配置与公网访问不在本次验证范围内。
