@@ -6,6 +6,10 @@
 
 验收请使用 `feat/project-foundation` 分支。先按第 9 节启动应用，第 11 节提供现场测试命令。
 
+[39 页逐项详讲 PPT](docs/defense/scoring-details.pptx) · [逐页讲稿](docs/defense/scoring-details.md)
+
+第 3 至 29 页逐项对应 27 个基础评分点，第 30 至 38 页对应 9 类附加项。每页直接列出分值、讲解词、核对动作与依据。第 39 页嵌入完整实录。五分钟现场路线见第 25 页。
+
 [21 页评分表答辩 PPT，含第 14 页实录](docs/defense/defense.pptx) · [讲稿和问题](docs/defense/script.md) · [交互演示网页，下载后本地打开](docs/defense/index.html) · [架构导读](docs/architecture-guide.md) · [逐项验收与本轮证据](docs/course-audit.md) · [双窗口验收](docs/additional-features.md) · [零预算与 Compose 核查](docs/zero-cost.md) · [公开部署方案（未执行）](docs/public-deployment-plan.md)
 
 **本轮验收基线**　`a373e41`。Windows 完成五轮独立构建、五轮实际 Chrome 与 Godot 联调，成品 JAR 另过五轮三角色流程。[实测证据索引](docs/evidence/acceptance-20261221/README.md)按来源列出报告与核验范围。录屏供回看，课堂仍需实际操作和运行测试。
