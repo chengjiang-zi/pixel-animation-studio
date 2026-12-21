@@ -238,7 +238,7 @@ def check_compose(path):
         check(set(service) == common | extra[name], f"{name} 存在额外或缺失的服务字段。")
         check(service["image"] == images[name] and service["pull_policy"] == "never",
               f"{name} 的镜像或禁止拉取设置不符。")
-    check(frontend["ports"] == ["127.0.0.1:18768:80"], "前端只能绑定 127.0.0.1:18768 到 80。")
+    check(frontend["ports"] == ["127.0.0.1:18769:80"], "前端只能绑定 127.0.0.1:18769 到 80。")
     check(config["networks"] == {"api": {}, "data": {"internal": True}}
           and config["networks"]["data"]["internal"] is True
           and db["networks"] == ["data"] and frontend["networks"] == ["api"]

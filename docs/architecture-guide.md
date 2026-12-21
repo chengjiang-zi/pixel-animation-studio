@@ -264,7 +264,7 @@ stateDiagram-v2
 
 ```mermaid
 flowchart LR
-    B["本机浏览器"] -->|"127.0.0.1:18768"| N["Nginx :80"]
+    B["本机浏览器"] -->|"127.0.0.1:18769"| N["Nginx :80"]
     N -->|静态文件| F["runtime/www"]
     N -->|"代理 /api/ 与升级请求"| J["backend:8080 Java 21"]
     J -->|"JDBC"| M[("db:3306 MySQL 8.4")]

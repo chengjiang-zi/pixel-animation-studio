@@ -59,7 +59,7 @@ services:
   frontend:
     image: nginx:alpine
     pull_policy: never
-    ports: ["127.0.0.1:18768:80"]
+    ports: ["127.0.0.1:18769:80"]
     networks: [api]
     volumes:
       - type: bind

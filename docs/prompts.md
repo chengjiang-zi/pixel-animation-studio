@@ -157,3 +157,6 @@ Codex 辅助修改登录和预览交互（frontend/src/App.vue、AssetPreview.vu
 ## 管理员权限下拉菜单
 
 原文「管理员应该是不是有更详细的权限自定义修改功能多一个下拉菜单怎么样你看」。Codex 在 frontend/src/AdminPanel.vue 添加角色追加、权限来源、模板和撤销，在 tools/live-browser.py 添加交互检查。沿用原有服务端角色授权接口。
+## Docker 三服务
+
+用户原文「我们要不也做一下吧」。Codex 将 Compose 本地前端端口与课堂 JAR 分开，补充 tools/start-compose.ps1 和离线检查。未安装 Docker 或实际启动容器。

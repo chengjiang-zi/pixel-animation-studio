@@ -34,7 +34,7 @@ if ($LASTEXITCODE -ne 0) { throw '离线预检未通过。' }
 | 对象 | 通过条件 |
 |---|---|
 | 文件和清单 | 仅允许 [仓库三份配置](../deploy/compose/)、`runtime/pixel.jar`、`runtime/www/index.html` 、入口引用的资源及两张 PNG 样图，另有 `SHA256SUMS`。当前一份 JS、一份 CSS 和两张 PNG 样图共核对 9 个文件。清单无重复、漏项、越界路径或多余条目。每份文件的 SHA-256 同时匹配清单和独立原件。检查固定目录和文件，拒绝空文件、链接和额外目录。 |
-| 服务和网络 | 仅有 frontend、backend、db，镜像分别为 `nginx:alpine`、`eclipse-temurin:21-jdk`、`mysql:8.4`，均禁止拉取。仅前端发布 `127.0.0.1:18768:80`。前端仅接入 api，数据库仅接入内部 data 网络，后端连接两者。 |
+| 服务和网络 | 仅有 frontend、backend、db，镜像分别为 `nginx:alpine`、`eclipse-temurin:21-jdk`、`mysql:8.4`，均禁止拉取。仅前端发布 `127.0.0.1:18769:80`。前端仅接入 api，数据库仅接入内部 data 网络，后端连接两者。 |
 | 卷和凭据 | MySQL 使用 `mysql_data:/var/lib/mysql`。JAR、Ready.java、站点目录和 Nginx 配置只读绑定，禁止自动创建宿主路径。用户名和两个凭据文件只接受规定的外部必填引用。后端通过配置树接收应用密码，不能挂载数据库管理密码。禁止额外环境项、`env_file` 和包内 `.env` 等附带文件。 |
 | 启动和健康检查 | 数据库使用本机 TCP 探针。后端等待数据库健康，执行 Ready.java 检查 8080 上的 `/api/health`、HTTP 200、`OK` 和 `UP` 标记。前端等待后端健康，经 Nginx 探测同一路径。检查定时参数、静态目录、页面回退、接口转发及 WebSocket 升级指令。 |
 | 后端 | 检查 JAR 条目与校验、Spring Boot 启动入口、项目关键类和 Connector/J 驱动入口。排除内嵌静态站点和额外应用资源。包内 `application.yml`、`schema.sql`、`data.sql` 与[当前资源](../backend/src/main/resources/)逐字节一致，并核对数据源占位符。 |
@@ -45,3 +45,12 @@ if ($LASTEXITCODE -ne 0) { throw '离线预检未通过。' }
 - 比对基准是当前工作树和指定原件。若二者都已变动，须先确认版本来源。哈希一致无法证明提交来源、干净构建或所有字节码与源码一致。
 - 只核对允许的凭据引用、配置字段和文件范围。不会展开变量、访问外部文件或输出配置值。无法证明两个外部路径实际不同、权限正确，也无法排除任意二进制或脚本内部隐藏的敏感内容。
 - 不调用容器工具，不编译 Java，不启动站点、不发请求。镜像可用性、端口占用、实际网络隔离、卷持久化、MySQL 建表与认证、探针响应、WebSocket 和页面交互均待独立运行验证。另见[三服务准备说明](zero-cost.md)。
+## 本机启动入口
+
+单 JAR 演示网站占用 18768 时，Compose 使用独立的 18769。两套服务的数据与账号相互独立。MySQL 容器不会自动读取课堂账号 Word。
+
+在仓库根目录用 `./tools/start-compose.ps1 -PackagePath $out` 核对装配清单。也可将脚本复制到装配目录的上一级，并让装配目录命名为 package。脚本默认只核对文件，完整预检仍需前文的 Python 命令。
+
+仅在获准启动本地容器、已确认同名项目及卷归属、Docker Desktop 的 Linux 引擎可用、本地已有全部镜像、外部凭据已按 zero-cost.md 准备后，运行 `./tools/start-compose.ps1 -PackagePath $out -Start`。该入口禁止自动拉取和构建。若原有项目已启动，先核对状态，避免重复运行。
+
+启动后确认三个服务健康，通过 18769 注册临时用户，保存四帧动画并查看预览。在装配目录运行 `docker compose stop` 后重新启动，再登录核对项目与帧内容。保留 MySQL 卷。三角色审批和实时推送另需独立授权的演示身份。容器运行、MySQL 持久化和实际代理转发仍待验证。
