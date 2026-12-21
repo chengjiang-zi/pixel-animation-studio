@@ -72,6 +72,24 @@ async function inspectFile(event){
     if(selection===current)inspecting.value=false
   }
 }
+// 样图同样经过文件检测和手动保存，不直接写入服务端。
+async function loadSample(){
+ const request=++selection
+ inspecting.value=true
+ try{
+   const response=await fetch('/assets/flying-cat.png')
+   if(!response.ok)throw new Error()
+   const blob=await response.blob()
+   if(request!==selection||!fileInput.value)return
+   const data=new DataTransfer()
+   data.items.add(new File([blob],'flying-cat.png',{type:'image/png'}))
+   fileInput.value.files=data.files
+   width.value=height.value=24
+   timing.value='80,160,100,60'
+   await inspectFile({target:fileInput.value})
+ }catch{if(request===selection)error.value='样图载入失败，请手动选择 PNG。'}
+ finally{if(request===selection)inspecting.value=false}
+}
 const frameCapacity=computed(()=>{
   if(!source.value)return null
   const {w,h}=source.value
@@ -168,8 +186,8 @@ onMounted(load);watch(()=>props.route,load);watch(playing,tick);onBeforeUnmount(
 <p v-else>尚未上传实际动画素材。</p>
 <p v-if="saved" role="status" class="saved">精灵表与帧时长已保存。</p>
 <form v-if="editable" @submit.prevent="upload">
-<p class="sample"><a href="/assets/four.png" download="four.png">下载四帧样图</a>　单帧 16 × 16。<br><a href="/assets/flying-cat.png" download="flying-cat.png">下载飞行猫样图</a>　单帧 24 × 24。</p><label>PNG 精灵表<input type="file" ref="fileInput" accept="image/png" :disabled="saving" required @change="inspectFile"></label><p v-if="source" role="status">原图 {{source.w}} × {{source.h}}　{{frameCapacity?'可切分 '+frameCapacity+' 帧':'请检查单帧尺寸'}}</p>
-<div class="dimensions"><label>单帧宽度<input v-model.number="width" type="number" min="1" required></label><label>单帧高度<input v-model.number="height" type="number" min="1" required></label></div><label>帧时长（毫秒，逗号分隔）<input v-model="timing" required @input="saved=false"></label><p v-if="timingOk" role="status">拟保存 {{entries.length}} 帧，共 {{entries.reduce((sum,v)=>sum+Number(v),0)}} ms</p>
+<div class="sample-row"><button type="button" class="secondary" :disabled="saving||inspecting" @click="loadSample">载入飞行猫四帧</button><span>自动填入尺寸与时长，确认后再上传。</span></div><p class="sample"><a href="/assets/four.png" download="four.png">下载四帧样图</a>　单帧 16 × 16。<br><a href="/assets/flying-cat.png" download="flying-cat.png">下载飞行猫样图</a>　单帧 24 × 24。</p><label>PNG 精灵表<input type="file" ref="fileInput" accept="image/png" :disabled="saving" required @change="inspectFile"></label><p v-if="source" role="status">原图 {{source.w}} × {{source.h}}　{{frameCapacity?'可切分 '+frameCapacity+' 帧':'请检查单帧尺寸'}}</p>
+<div class="dimensions"><label>单帧宽度<input v-model.number="width" type="number" min="1" required></label><label>单帧高度<input v-model.number="height" type="number" min="1" required></label></div><label>帧时长（毫秒，逗号分隔）<input v-model="timing" required @input="saved=false"></label><div v-if="timingOk&&entries.length<=16" class="rhythm" aria-label="每帧时间占比"><span v-for="(v,i) in entries" :key="i" :style="{flex:Number(v)}" :title="'第 '+(i+1)+' 帧 · '+v+' ms'">{{i+1}}</span></div><p v-if="timingOk" role="status">拟保存 {{entries.length}} 帧，共 {{entries.reduce((sum,v)=>sum+Number(v),0)}} ms</p>
 <button :disabled="saving||inspecting">{{saving?'正在保存…':'保存精灵表'}}</button><p v-if="error" role="alert">{{error}}</p></form>
 <section v-if="meta && route.startsWith('/projects/')" class="timing">
 <button class="secondary" :disabled="thinking" @click="analyze(false)">分析帧节奏</button>

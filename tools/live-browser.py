@@ -73,6 +73,14 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get("PIXEL_CHROMIUM"))
     try:
         expect.set_options(timeout=10000)
+        for role, ordinal in [('admin','第一'),('creator','第二'),('reviewer','第三')]:
+            hint=browser.new_page(viewport={"width":390,"height":844})
+            hint.goto(url+'/#demo_'+role)
+            expect(hint.get_by_label("用户名",exact=True)).to_have_value("demo_"+role)
+            expect(hint.locator('.auth .hint')).to_contain_text(ordinal)
+            assert hint.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            hint.close()
+        print("PASS three demo hints and mobile login",flush=True)
         def login(name):
             page=browser.new_context(accept_downloads=True,reduced_motion="reduce").new_page()
             trace_requests(page,name)
@@ -132,6 +140,12 @@ with sync_playwright() as pw:
         enter(creator,creator.get_by_label("搜索动画"),"位移")
         activate(creator,button(creator,"查找动画"))
         draft=creator.locator("article.panel").filter(has_text="像素位移")
+        activate(creator,button(draft,"载入飞行猫四帧"))
+        expect(draft).to_contain_text("原图 96 × 24")
+        expect(draft.get_by_label("单帧宽度")).to_have_value("24")
+        expect(draft.locator(".rhythm span")).to_have_count(4)
+        expect(draft).to_contain_text("拟保存 4 帧，共 400 ms")
+        print("PASS sample, frame width and rhythm", flush=True)
         with creator.expect_file_chooser() as chooser:
             activate(creator,draft.get_by_label("PNG 精灵表"))
         chooser.value.set_files(str(sample))
@@ -218,6 +232,14 @@ with sync_playwright() as pw:
             admin.keyboard.press("Enter")
         assert found.value.status==200
         expect(admin.get_by_role("heading",name="reviewassigned · 启用")).to_be_visible()
+        account=admin.locator('article.entry').filter(has_text='reviewassigned')
+        expect(account.locator('.access')).to_contain_text('审核')
+        pick=account.get_by_role("checkbox").first
+        pick.click()
+        expect(account.locator("p.pending")).to_contain_text("保存后")
+        pick.click()
+        expect(account.locator("p.pending")).to_have_count(0)
+        print("PASS permission union preview and undo",flush=True)
         admin.set_viewport_size({"width":390,"height":844})
         assert admin.evaluate("document.documentElement.scrollWidth <= innerWidth"),"mobile admin overflow"
         admin.set_viewport_size({"width":1280,"height":720})

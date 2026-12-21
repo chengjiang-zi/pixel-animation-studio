@@ -17,10 +17,11 @@ onMounted(()=>action(refresh));watch(()=>props.route,()=>action(refresh))
 <template>
 <section class="jobs">
 <h3>像素处理任务</h3><p>统一 RGB 色阶，保留透明通道和帧时长。结果先独立保存，不自动覆盖原图。</p>
+<p class="hint" v-if="editable">步长越大，颜色越少。创建任务后点击「执行」，对比前后效果，满意再应用到草稿。</p>
 <form v-if="editable" @submit.prevent="create"><label>颜色量化步长<input type="number" min="2" max="64" v-model.number="step" required></label><button :disabled="busy">创建任务</button></form>
-<button class="secondary" :disabled="busy" @click="action(refresh)">刷新任务</button>
+<button class="secondary" :disabled="busy" @click="action(refresh)">刷新任务</button><p v-if="!busy&&!jobs.length&&!error">暂无任务。原始图片可以直接提交审核。</p>
 <p v-if="error" role="alert">{{error}}</p>
-<article v-for="j in jobs" :key="j.id"><h4>#{{j.id}} · {{statusText[j.status]||j.status}} · 步长 {{j.parameters}}</h4>
+<article v-for="j in jobs" :key="j.id"><h4>#{{j.id}} · <span class="state" :data-status="j.status">{{statusText[j.status]||j.status}}</span> · 步长 {{j.parameters}}</h4>
 <p v-if="j.errorSummary">{{j.errorSummary}}</p>
 <div v-if="j.status==='QUEUED' && editable" class="actions"><button :disabled="busy" @click="run(j)">执行</button><button :disabled="busy" class="secondary" @click="cancel(j)">取消任务</button></div>
 <button v-if="j.status==='FAILED' && editable" :disabled="busy" class="secondary" @click="retry(j)">重新排队</button>

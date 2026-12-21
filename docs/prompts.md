@@ -149,3 +149,7 @@ Codex 辅助修改登录和预览交互（frontend/src/App.vue、AssetPreview.vu
 - Codex 补充 FoundationTest、ReviewRaceTest、tools/live-browser.py、Compose 装配和校验脚本。变更可查 8666d0e 与 a373e41。实测见[证据索引](evidence/acceptance-20261221/README.md)。
 - Codex 根据实际导出和测试结果生成答辩页、讲稿与证据。第 14 页是 Playwright 操作真实应用的录屏剪辑，含截图放大、原始日志节选和 Godot 采样。单独提供的语音练习版使用本机合成音，PPT 嵌入字幕版。
 - 上述内容不表示本人逐行编写、审阅或亲自演示。本人实际开发范围、修改和复核、最早的核心提示词如有原始记录，应分别填写出处、原文、对应文件和本人所做修改。无法确认的部分保留未确认状态。
+
+## 前端答辩流程优化
+
+用户原文「然后你把所有前端做优化」。Codex 修改 frontend/src 下 App、AdminPanel、AssetPreview、AuditPanel 和 GenerationPanel 五个 Vue 组件，补充 tools/live-browser.py 的演示账号提示、四帧载入、权限预览与撤销检查。本人修改与复核情况待本人填写。

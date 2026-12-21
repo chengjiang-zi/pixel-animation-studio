@@ -14,6 +14,11 @@ const filteredRoles=computed(()=>{
  return roles.value.filter(r=>r.name.toLowerCase().includes(q)||r.code.toLowerCase().includes(q));
 });
 const permissionNames={PROJECT_WRITE:'新增和修改项目及动画',PROJECT_DELETE:'删除项目及草稿动画'};
+// 按角色合并已保存的权限；撤销一个角色不一定意味着失去它与其他角色共享的权限。
+function rights(ids){
+ const all=new Set(roles.value.filter(r=>ids.includes(r.id)).flatMap(r=>r.permissionIds))
+ return permissions.value.filter(p=>all.has(p.id)).map(p=>permissionNames[p.code]||p.name).join('、')||'无'
+}
 const isProtected=u=>u.username===props.username||roles.value.some(r=>r.code==='ADMIN'&&u.roleIds.includes(r.id));
 const json=(method,body)=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 const relogin='相关用户重新登录后生效。';
@@ -178,6 +183,7 @@ onMounted(()=>run());
   <h2 id="admin-title">权限管理</h2>
   <button type="button" class="secondary" :disabled="busy||searching" @click="refresh">刷新管理数据</button>
  </div>
+ <p class="hint">给一个人增加权限：先在角色列表配置并保存权限，再到用户列表勾选对应角色并保存。多个角色的权限会合并。</p>
  <p id="admin-relogin">用户角色和角色权限变更后，{{relogin}}</p>
  <nav id="admin-nav" tabindex="-1" class="shortcuts" aria-label="权限管理导航">
   <a href="#admin-new-user">跳到新增用户</a><a href="#admin-users">跳到用户列表</a>
@@ -231,6 +237,7 @@ onMounted(()=>run());
    <form @submit.prevent="saveRoles(u)">
     <fieldset :disabled="locked">
      <legend>分配角色</legend>
+ <p class="access">已保存的权限 · {{rights(u.roleIds)}}</p><p v-if="changed(u.selected,u.roleIds)" class="pending">保存后 · {{rights(u.selected)}}</p>
      <div class="choices">
       <label v-for="r in availableRoles" :key="r.id" class="choice"><input type="checkbox" :value="r.id" v-model="u.selected">{{r.name}}</label>
      </div>
@@ -284,6 +291,7 @@ onMounted(()=>run());
    <form @submit.prevent="savePerms(r)">
     <fieldset :disabled="locked">
      <legend>分配权限</legend>
+ <p>已选择 {{r.selected.length}} 项。修改后会影响所有使用该角色的用户。</p>
      <div class="choices">
       <label v-for="p in availablePermissions" :key="p.id" class="choice"><input type="checkbox" :value="p.id" v-model="r.selected">{{permissionNames[p.code]||p.name}}</label>
      </div>
