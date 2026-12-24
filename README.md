@@ -169,8 +169,9 @@ JaCoCo 统计 9 个 Service 主类。普通构建 309 行可执行，未覆盖 1
 | WebSocket | LiveController、LiveHub、LiveRepository、ReviewService、App.vue | 保持两个窗口，提交与审批后另一端自动更新 |
 | 进阶自动化 | tools/live-browser.py、FoundationTest | 运行附加功能页的浏览器命令，核对登录、免刷新审核、时长导出、日志和退出 |
 | 安全增强 | AuditService、AuditRepository、AuditPanel.vue | 管理员筛选提审和审批历史，普通人访问返回 403，事务回滚测试没有残留 |
+| Docker Compose 三服务 | [编排文件](deploy/compose/windows/compose.local.yaml)、[启动入口](deploy/compose/windows/local.py)、[回读测试](deploy/compose/windows/verify-local.py) | 在准备好本地环境后运行“启动三服务.cmd”，查看三个服务的健康状态。按[验证说明](deploy/compose/windows/验证说明.md)停止并重新启动，核对账号、中文项目和 PNG 字节一致性 |
 
-以下为待教师认定的补充证据。真实模型、高级中间件、公网或三服务启动均无完成证据。
+另请评定以下局部实现。真实大模型、高级中间件和公网部署未申报。
 
 - 架构升级仅覆盖审核命令。见第 4 节图、ReviewWorkflow、ReviewAdapters、ReviewWorkflowTest，核查不依赖 Spring 的领域规则和事务适配器。
 - 本机外部工具对接见 tools/import_frames.gd，自动将浏览器下载交给 Godot 4.6.1，重载四帧并核对 400 ms。另用原生 .tres 回读五份下载，第一份完成[图形渲染和采样](docs/evidence/acceptance-20261221/godot.txt)。复现见[联调说明](docs/additional-features.md)。
