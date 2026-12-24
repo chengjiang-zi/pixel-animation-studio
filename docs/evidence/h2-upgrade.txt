@@ -1,0 +1,29 @@
+SeedCheck.java
+H2: schema, default permission seed and restart persistence PASS
+
+table_name               | column_name | is_nullable | column_default    | column_on_update
+role_permissions         | created_at  | NO          | CURRENT_TIMESTAMP | null
+role_permissions         | updated_at  | NO          | CURRENT_TIMESTAMP | CURRENT_TIMESTAMP
+projects                 | created_at  | NO          | CURRENT_TIMESTAMP | null
+projects                 | updated_at  | NO          | CURRENT_TIMESTAMP | CURRENT_TIMESTAMP
+roles                    | created_at  | NO          | CURRENT_TIMESTAMP | null
+roles                    | updated_at  | NO          | CURRENT_TIMESTAMP | CURRENT_TIMESTAMP
+user_roles               | created_at  | NO          | CURRENT_TIMESTAMP | null
+user_roles               | updated_at  | NO          | CURRENT_TIMESTAMP | CURRENT_TIMESTAMP
+users                    | created_at  | NO          | CURRENT_TIMESTAMP | null
+users                    | updated_at  | NO          | CURRENT_TIMESTAMP | CURRENT_TIMESTAMP
+generation_job_assets    | created_at  | NO          | CURRENT_TIMESTAMP | null
+generation_job_assets    | updated_at  | NO          | CURRENT_TIMESTAMP | CURRENT_TIMESTAMP
+animation_assets         | created_at  | NO          | CURRENT_TIMESTAMP | null
+animation_assets         | updated_at  | NO          | CURRENT_TIMESTAMP | CURRENT_TIMESTAMP
+animation_revision_links | created_at  | NO          | CURRENT_TIMESTAMP | null
+animation_revision_links | updated_at  | NO          | CURRENT_TIMESTAMP | CURRENT_TIMESTAMP
+generation_jobs          | created_at  | NO          | CURRENT_TIMESTAMP | null
+generation_jobs          | updated_at  | NO          | CURRENT_TIMESTAMP | CURRENT_TIMESTAMP
+permissions              | created_at  | NO          | CURRENT_TIMESTAMP | null
+permissions              | updated_at  | NO          | CURRENT_TIMESTAMP | CURRENT_TIMESTAMP
+animations               | created_at  | NO          | CURRENT_TIMESTAMP | null
+animations               | updated_at  | NO          | CURRENT_TIMESTAMP | CURRENT_TIMESTAMP
+(22 rows, 75 ms)
+
+PASS: all business timestamp columns verified, legacy rows preserved, defaults and automatic updates work

@@ -1,0 +1,99 @@
+Round 1 | unit | exit 0
+[INFO] Tests run: 73, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  37.768 s
+[INFO] Finished at: 2026-12-21T01:34:58+08:00
+
+Round 1 | browser | exit 0
+[INFO] Tests run: 73, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  54.812 s
+[INFO] Finished at: 2026-12-21T01:36:00+08:00
+
+PASS: staged 9 files; no containers started
+通过：9 个文件的 SHA-256 与清单及原件一致。
+通过：三服务端口、网络、卷、外部凭据引用、健康依赖和转发配置。
+通过：独立 Spring Boot JAR、Connector/J、项目资源及 Vue 入口。
+离线预检通过。未启动容器，未验证服务运行状态。
+
+Round 2 | unit | exit 0
+[INFO] Tests run: 73, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  37.185 s
+[INFO] Finished at: 2026-12-21T01:36:40+08:00
+
+Round 2 | browser | exit 0
+[INFO] Tests run: 73, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  55.319 s
+[INFO] Finished at: 2026-12-21T01:37:43+08:00
+
+PASS: staged 9 files; no containers started
+通过：9 个文件的 SHA-256 与清单及原件一致。
+通过：三服务端口、网络、卷、外部凭据引用、健康依赖和转发配置。
+通过：独立 Spring Boot JAR、Connector/J、项目资源及 Vue 入口。
+离线预检通过。未启动容器，未验证服务运行状态。
+
+Round 3 | unit | exit 0
+[INFO] Tests run: 73, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  38.182 s
+[INFO] Finished at: 2026-12-21T01:38:25+08:00
+
+Round 3 | browser | exit 0
+[INFO] Tests run: 73, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  55.912 s
+[INFO] Finished at: 2026-12-21T01:39:28+08:00
+
+PASS: staged 9 files; no containers started
+通过：9 个文件的 SHA-256 与清单及原件一致。
+通过：三服务端口、网络、卷、外部凭据引用、健康依赖和转发配置。
+通过：独立 Spring Boot JAR、Connector/J、项目资源及 Vue 入口。
+离线预检通过。未启动容器，未验证服务运行状态。
+
+Round 4 | unit | exit 0
+[INFO] Tests run: 73, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  38.323 s
+[INFO] Finished at: 2026-12-21T01:40:10+08:00
+
+Round 4 | browser | exit 0
+[INFO] Tests run: 73, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  55.410 s
+[INFO] Finished at: 2026-12-21T01:41:13+08:00
+
+PASS: staged 9 files; no containers started
+通过：9 个文件的 SHA-256 与清单及原件一致。
+通过：三服务端口、网络、卷、外部凭据引用、健康依赖和转发配置。
+通过：独立 Spring Boot JAR、Connector/J、项目资源及 Vue 入口。
+离线预检通过。未启动容器，未验证服务运行状态。
+
+Round 5 | unit | exit 0
+[INFO] Tests run: 73, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  37.702 s
+[INFO] Finished at: 2026-12-21T01:41:55+08:00
+
+Round 5 | browser | exit 0
+[INFO] Tests run: 73, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  55.573 s
+[INFO] Finished at: 2026-12-21T01:42:58+08:00
+
+PASS: staged 9 files; no containers started
+通过：9 个文件的 SHA-256 与清单及原件一致。
+通过：三服务端口、网络、卷、外部凭据引用、健康依赖和转发配置。
+通过：独立 Spring Boot JAR、Connector/J、项目资源及 Vue 入口。
+离线预检通过。未启动容器，未验证服务运行状态。

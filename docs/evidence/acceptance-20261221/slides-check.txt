@@ -1,0 +1,55 @@
+评分表答辩课件核验。PowerPoint 独立目录各只复制一份完整的 PPTX。前四次自动控制播放器并跳到中段和片尾，第五次连续放映到距片尾 0.277 秒处。全片 MP4 另经 FFmpeg 完整解码。
+ZIP 内的媒体字节与本地字幕版相同，21 页含原生备注。桌面 PowerPoint 已验证，不推断 WPS、网页版或教师电脑兼容性。
+检查结果中的普通话合成讲解版本供本地练习，仓库 PPT 只含字幕版本。
+
+PowerPoint PDF 21 pages
+Measured=382 overflow=0
+PASS 21 slides | 21 notes | all seven scoring dimensions and nine conditional extras | embedded video identical | no external link, path or personal mail | SHA256 756a8ba72e255757bb560743ecdc0cb601540468a347cbf84c66b3defad87603
+Run 1 new directory with only PPTX
+PPT slides=21 | embedded=True | linked=False | duration ms=259160 | type=3 | name=课堂实录 · 点击播放
+Show position=1 slide=14
+Playback t1=825 t2=1949
+Seek target=126988 actual=128132
+Seek target=253660 actual=254874
+PASS PowerPoint run 1
+Run 2 new directory with only PPTX
+PPT slides=21 | embedded=True | linked=False | duration ms=259160 | type=3 | name=课堂实录 · 点击播放
+Show position=1 slide=14
+Playback t1=523 t2=1628
+Seek target=126988 actual=128700
+Seek target=253660 actual=254930
+PASS PowerPoint run 2
+Run 3 new directory with only PPTX
+PPT slides=21 | embedded=True | linked=False | duration ms=259160 | type=3 | name=课堂实录 · 点击播放
+Show position=1 slide=14
+Playback t1=1193 t2=2321
+Seek target=126988 actual=128130
+Seek target=253660 actual=254892
+PASS PowerPoint run 3
+Run 4 new directory with only PPTX
+PPT slides=21 | embedded=True | linked=False | duration ms=259160 | type=3 | name=课堂实录 · 点击播放
+Show position=1 slide=14
+Playback t1=513 t2=1646
+Seek target=126988 actual=128128
+Seek target=253660 actual=254874
+PASS PowerPoint run 4
+Run 5 new directory with only PPTX
+PPT slides=21 | embedded=True | linked=False | duration ms=259160 | type=3 | name=课堂实录 · 点击播放
+Show position=1 slide=14
+Playback t1=515 t2=2105
+Monotonic playback check 0 at 2474 ms
+Monotonic playback check 1 at 30254 ms
+Monotonic playback check 2 at 60315 ms
+Monotonic playback check 3 at 90258 ms
+Monotonic playback check 4 at 120332 ms
+Monotonic playback check 5 at 150489 ms
+Monotonic playback check 6 at 180305 ms
+Monotonic playback check 7 at 210303 ms
+Monotonic playback check 8 at 240320 ms
+PASS continuous playback tail 258883 / 259160 ms
+PASS PowerPoint run 5
+COMPLETE 5 isolated PowerPoint playback checks
+PASS full decode 全流程实录-合成讲解版.mp4 12958 50.0 19786767 c11e354e39c35f341d33e68442cd9da2633f93e7b63f17b27b40fb2d4b95cbde
+[' mean_volume: -28.1 dB', ' max_volume: -4.5 dB']
+PASS full decode 全流程实录-字幕版.mp4 12958 50.0 16572611 b340aebd8580c9419864423cfadc7cc4c83265720b85df146b683923b887dfbc
+PASS 39 chapters 259.16 seconds

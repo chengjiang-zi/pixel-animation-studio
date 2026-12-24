@@ -1,0 +1,16 @@
+CMD attempt 1: browser project creation, UI alert Failed to fetch
+[ERROR] Tests run: 56, Failures: 1, Errors: 0, Skipped: 0
+[INFO] BUILD FAILURE
+CMD attempt 2: same script run separately
+PASS real Chrome: WebSocket, timing, approval, ZIP, audit and logout
+[INFO] Tests run: 55, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:18 min
+PASS Chrome AX: 4 named controls/images, sampled text min 9.53:1
+PASS browser login; both WebSocket connections open
+PASS Chrome AX: 40 named controls/images, sampled text min 7.60:1
+PASS Chrome AX: 22 named controls/images, sampled text min 7.60:1
+PASS live submission and approval without refresh; four-frame analysis
+PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched
+PASS Chrome AX: 388 named controls/images, sampled text min 7.60:1
+PASS ZIP order, timing, audit UI, 403 and logout 401

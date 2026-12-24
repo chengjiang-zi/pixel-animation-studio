@@ -1,0 +1,108 @@
+name: pixel-defense-c
+services:
+  db:
+    image: mysql:8.4
+    pull_policy: never
+    command:
+    - --character-set-server=utf8mb4
+    - --collation-server=utf8mb4_0900_as_cs
+    - --max-allowed-packet=64M
+    environment:
+      MYSQL_DATABASE: pixel_course
+      MYSQL_USER: ${COURSE_DB_USER:?external database user required}
+      MYSQL_PASSWORD_FILE: /run/application/spring.datasource.password
+      MYSQL_ROOT_PASSWORD_FILE: /run/admin/root.secret
+    networks:
+    - data
+    volumes:
+    - mysql_data:/var/lib/mysql
+    - application:/run/application:ro
+    - admin:/run/admin:ro
+    healthcheck:
+      test:
+      - CMD
+      - mysqladmin
+      - ping
+      - --protocol=tcp
+      - --host=127.0.0.1
+      - --silent
+      interval: 5s
+      timeout: 4s
+      retries: 24
+      start_period: 30s
+  backend:
+    image: eclipse-temurin:21-jdk
+    pull_policy: never
+    working_dir: /app
+    entrypoint:
+    - java
+    - -jar
+    - /app/pixel.jar
+    environment:
+      DB_URL: jdbc:mysql://db:3306/pixel_course?connectionTimeZone=UTC&characterEncoding=UTF-8
+      DB_USER: ${COURSE_DB_USER:?external database user required}
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      SERVER_PORT: '8080'
+    networks:
+    - api
+    - data
+    volumes:
+    - server:/app:ro
+    - application:/run/secrets:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - java
+      - /app/Ready.java
+      interval: 20s
+      timeout: 12s
+      retries: 8
+      start_period: 30s
+  frontend:
+    image: nginx:alpine
+    pull_policy: never
+    ports:
+    - 127.0.0.1:18769:80
+    networks:
+    - api
+    volumes:
+    - web:/usr/share/nginx/html:ro
+    - proxy:/etc/nginx/conf.d:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - wget
+      - -q
+      - -O
+      - /dev/null
+      - http://127.0.0.1/api/health
+      interval: 10s
+      timeout: 5s
+      retries: 10
+networks:
+  api: {}
+  data:
+    internal: true
+volumes:
+  mysql_data: {}
+  application:
+    external: true
+    name: pixel-defense-c-application
+  admin:
+    external: true
+    name: pixel-defense-c-admin
+  server:
+    external: true
+    name: pixel-defense-c-server
+  web:
+    external: true
+    name: pixel-defense-c-web
+  proxy:
+    external: true
+    name: pixel-defense-c-proxy

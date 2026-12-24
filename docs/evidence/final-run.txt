@@ -1,0 +1,95 @@
+unit
+[INFO] Tests run: 69, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  37.469 s
+[INFO] Finished at: 2026-12-20T23:50:21+08:00
+
+browser
+PASS real Chrome: WebSocket, timing, approval, ZIP, audit and logout
+[INFO] Tests run: 69, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  51.107 s
+[INFO] Finished at: 2026-12-20T23:51:34+08:00
+HTTP reviewowner GET /api/me 401
+PASS Chrome AX: 5 named controls/images, sampled text min 9.53:1
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/login 204
+HTTP reviewowner GET /api/me 200
+HTTP reviewowner GET /api/projects/page 200
+HTTP reviewassigned GET /api/me 401
+HTTP reviewassigned GET /api/csrf 200
+HTTP reviewassigned POST /api/login 204
+HTTP reviewassigned GET /api/me 200
+HTTP reviewassigned GET /api/reviews 200
+HTTP reviewassigned GET /api/projects/page 200
+HTTP reviewassigned GET /api/reviews/1/asset 200
+HTTP reviewassigned GET /api/reviews/1/asset.png 200
+PASS browser login; both WebSocket connections open
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects 201
+PASS create project HTTP 201
+HTTP reviewowner GET /api/me 200
+HTTP reviewowner GET /api/projects/page 200
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewowner GET /api/projects/reviewers 200
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects/16/animations 201
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewowner GET /api/projects/16/animations/12/asset 404
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects/16/animations/12/asset 200
+HTTP reviewowner GET /api/projects/16/animations/12/asset 200
+HTTP reviewowner GET /api/projects/16/animations/12/asset.png 200
+HTTP reviewowner GET /api/projects/16/animations/12/jobs 200
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewowner GET /api/projects/16/animations/12/jobs 200
+HTTP reviewowner GET /api/projects/16/animations/12/timing 200
+PASS timing validation, Chinese commas, wraparound and keyboard seek
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects/16/animations/12/jobs 201
+HTTP reviewowner GET /api/projects/16/animations/12/jobs 200
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects/16/animations/12/jobs/7/run 200
+HTTP reviewowner GET /api/projects/16/animations/12/jobs 200
+HTTP reviewowner GET /api/projects/16/animations/12/jobs/7/result.png 200
+HTTP reviewowner GET /api/projects/16/animations/12/jobs/7/source.png 200
+PASS RGB job preview with unchanged source
+PASS Chrome AX: 48 named controls/images, sampled text min 7.60:1
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/projects/16/animations/12/submit 200
+HTTP reviewassigned GET /api/reviews 200
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewassigned GET /api/reviews/12/asset 200
+HTTP reviewassigned GET /api/reviews/12/asset.png 200
+PASS Chrome AX: 26 named controls/images, sampled text min 7.60:1
+HTTP reviewassigned GET /api/csrf 200
+HTTP reviewassigned POST /api/reviews/12/decision 204
+HTTP reviewowner GET /api/projects/16/animations/page 200
+HTTP reviewassigned GET /api/reviews 200
+PASS live submission and approval without refresh; four-frame analysis
+PASS reviewer GET /api/admin/audit 403
+HTTP reviewassigned GET /api/csrf 200
+HTTP reviewassigned POST /api/logout 204
+PASS logout reviewer GET /api/me 401
+HTTP reviewowner GET /api/csrf 200
+HTTP reviewowner POST /api/logout 204
+PASS logout creator GET /api/me 401
+PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched
+HTTP admintest GET /api/me 401
+HTTP admintest GET /api/csrf 200
+HTTP admintest POST /api/login 204
+HTTP admintest GET /api/me 200
+HTTP admintest GET /api/admin/users 200
+HTTP admintest GET /api/admin/roles 200
+HTTP admintest GET /api/admin/permissions 200
+HTTP admintest GET /api/admin/audit 200
+HTTP admintest GET /api/admin/roles 200
+HTTP admintest GET /api/admin/permissions 200
+HTTP admintest GET /api/admin/users 200
+HTTP admintest GET /api/admin/audit 200
+PASS Chrome AX: 388 named controls/images, sampled text min 7.60:1
+HTTP admintest GET /api/csrf 200
+HTTP admintest POST /api/logout 204
+PASS logout admin GET /api/me 401
+PASS ZIP order, timing, audit UI, 403 and logout 401

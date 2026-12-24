@@ -1,0 +1,392 @@
+[
+  {
+    "n": 1,
+    "revision": "a373e416a4618a4357121936c5fa15cc83a9b726",
+    "sources_sha256": "725633f62cad6d2b14c6ef0a691411e167a75016714b03c06c89f8012fa8a23b",
+    "sources": 89,
+    "unit": {
+      "entry": "本轮后端测试.cmd",
+      "exit": 0,
+      "finished": "2026-12-21T01:34:58+08:00",
+      "seconds": "37.768 s",
+      "wall": 41.49,
+      "tests": 73,
+      "reports": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "service": {
+        "classes": 9,
+        "lines": 295,
+        "total": 309,
+        "percent": 95.47
+      },
+      "core": {
+        "classes": 1,
+        "lines": 33,
+        "total": 35,
+        "percent": 94.29
+      },
+      "cases": "ec190cd655b668924652c03501f284db7fa0e5d1ea34ee9c1550aeef73ce355d",
+      "jar": "2b4096e7ee20aeb8b47abb3e06e60d557cf374c45e391a1ad44ab1dac87d2c00"
+    },
+    "browser": {
+      "entry": "复核版-浏览器和Godot联调.cmd",
+      "exit": 0,
+      "finished": "2026-12-21T01:36:00+08:00",
+      "seconds": "54.812 s",
+      "wall": 61.61,
+      "tests": 73,
+      "reports": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "service": {
+        "classes": 9,
+        "lines": 298,
+        "total": 309,
+        "percent": 96.44
+      },
+      "core": {
+        "classes": 1,
+        "lines": 33,
+        "total": 35,
+        "percent": 94.29
+      },
+      "cases": "ec190cd655b668924652c03501f284db7fa0e5d1ea34ee9c1550aeef73ce355d",
+      "jar": "38f8982f0a2a9e4f1937b58377c879b3fa7c4e2179e017457e203580f2a16d6d",
+      "chrome": [
+        "PASS Chrome AX: 5 named controls/images, sampled text min 9.53:1",
+        "PASS registration conflict explained before login",
+        "PASS browser login; both WebSocket connections open",
+        "PASS create project HTTP 201",
+        "PASS timing validation, Chinese commas, wraparound and keyboard seek",
+        "PASS RGB job preview with unchanged source",
+        "PASS Chrome AX: 53 named controls/images, sampled text min 7.60:1",
+        "PASS Chrome AX: 39 named controls/images, sampled text min 7.60:1",
+        "PASS live submission and approval without refresh; four-frame analysis",
+        "PASS reviewer GET /api/admin/audit 403",
+        "PASS logout reviewer GET /api/me 401",
+        "PASS logout creator GET /api/me 401",
+        "PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched",
+        "PASS server-side account search and narrow-screen layout",
+        "PASS Chrome AX: 72 named controls/images, sampled text min 7.60:1",
+        "PASS logout admin GET /api/me 401",
+        "PASS ZIP order, timing, audit UI, 403 and logout 401"
+      ]
+    },
+    "composeStatic": "PASS"
+  },
+  {
+    "n": 2,
+    "revision": "a373e416a4618a4357121936c5fa15cc83a9b726",
+    "sources_sha256": "725633f62cad6d2b14c6ef0a691411e167a75016714b03c06c89f8012fa8a23b",
+    "sources": 89,
+    "unit": {
+      "entry": "本轮后端测试.cmd",
+      "exit": 0,
+      "finished": "2026-12-21T01:36:40+08:00",
+      "seconds": "37.185 s",
+      "wall": 39.81,
+      "tests": 73,
+      "reports": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "service": {
+        "classes": 9,
+        "lines": 295,
+        "total": 309,
+        "percent": 95.47
+      },
+      "core": {
+        "classes": 1,
+        "lines": 33,
+        "total": 35,
+        "percent": 94.29
+      },
+      "cases": "ec190cd655b668924652c03501f284db7fa0e5d1ea34ee9c1550aeef73ce355d",
+      "jar": "05206c592c963d2c91e4ec757bc8a879fedd6d9cbdb73fb789f1d8d9e8d7de27"
+    },
+    "browser": {
+      "entry": "复核版-浏览器和Godot联调.cmd",
+      "exit": 0,
+      "finished": "2026-12-21T01:37:43+08:00",
+      "seconds": "55.319 s",
+      "wall": 62.53,
+      "tests": 73,
+      "reports": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "service": {
+        "classes": 9,
+        "lines": 298,
+        "total": 309,
+        "percent": 96.44
+      },
+      "core": {
+        "classes": 1,
+        "lines": 33,
+        "total": 35,
+        "percent": 94.29
+      },
+      "cases": "ec190cd655b668924652c03501f284db7fa0e5d1ea34ee9c1550aeef73ce355d",
+      "jar": "7370b08252d964ffb4a099af1180953a77f29354f5f25255ac18edda4d1af8d9",
+      "chrome": [
+        "PASS Chrome AX: 5 named controls/images, sampled text min 9.53:1",
+        "PASS registration conflict explained before login",
+        "PASS browser login; both WebSocket connections open",
+        "PASS create project HTTP 201",
+        "PASS timing validation, Chinese commas, wraparound and keyboard seek",
+        "PASS RGB job preview with unchanged source",
+        "PASS Chrome AX: 53 named controls/images, sampled text min 7.60:1",
+        "PASS Chrome AX: 39 named controls/images, sampled text min 7.60:1",
+        "PASS live submission and approval without refresh; four-frame analysis",
+        "PASS reviewer GET /api/admin/audit 403",
+        "PASS logout reviewer GET /api/me 401",
+        "PASS logout creator GET /api/me 401",
+        "PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched",
+        "PASS server-side account search and narrow-screen layout",
+        "PASS Chrome AX: 72 named controls/images, sampled text min 7.60:1",
+        "PASS logout admin GET /api/me 401",
+        "PASS ZIP order, timing, audit UI, 403 and logout 401"
+      ]
+    },
+    "composeStatic": "PASS"
+  },
+  {
+    "n": 3,
+    "revision": "a373e416a4618a4357121936c5fa15cc83a9b726",
+    "sources_sha256": "725633f62cad6d2b14c6ef0a691411e167a75016714b03c06c89f8012fa8a23b",
+    "sources": 89,
+    "unit": {
+      "entry": "本轮后端测试.cmd",
+      "exit": 0,
+      "finished": "2026-12-21T01:38:25+08:00",
+      "seconds": "38.182 s",
+      "wall": 40.81,
+      "tests": 73,
+      "reports": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "service": {
+        "classes": 9,
+        "lines": 295,
+        "total": 309,
+        "percent": 95.47
+      },
+      "core": {
+        "classes": 1,
+        "lines": 33,
+        "total": 35,
+        "percent": 94.29
+      },
+      "cases": "ec190cd655b668924652c03501f284db7fa0e5d1ea34ee9c1550aeef73ce355d",
+      "jar": "b02c21bc195e9b4b38721940f9c12c06753783298fd099be75d816a60810d9b9"
+    },
+    "browser": {
+      "entry": "复核版-浏览器和Godot联调.cmd",
+      "exit": 0,
+      "finished": "2026-12-21T01:39:28+08:00",
+      "seconds": "55.912 s",
+      "wall": 63.34,
+      "tests": 73,
+      "reports": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "service": {
+        "classes": 9,
+        "lines": 298,
+        "total": 309,
+        "percent": 96.44
+      },
+      "core": {
+        "classes": 1,
+        "lines": 33,
+        "total": 35,
+        "percent": 94.29
+      },
+      "cases": "ec190cd655b668924652c03501f284db7fa0e5d1ea34ee9c1550aeef73ce355d",
+      "jar": "4f4ec49cd981b3bc9e9111dde8dbe72db6cd9e0120c0177e0fe853aadd77e591",
+      "chrome": [
+        "PASS Chrome AX: 5 named controls/images, sampled text min 9.53:1",
+        "PASS registration conflict explained before login",
+        "PASS browser login; both WebSocket connections open",
+        "PASS create project HTTP 201",
+        "PASS timing validation, Chinese commas, wraparound and keyboard seek",
+        "PASS RGB job preview with unchanged source",
+        "PASS Chrome AX: 53 named controls/images, sampled text min 7.60:1",
+        "PASS Chrome AX: 39 named controls/images, sampled text min 7.60:1",
+        "PASS live submission and approval without refresh; four-frame analysis",
+        "PASS reviewer GET /api/admin/audit 403",
+        "PASS logout reviewer GET /api/me 401",
+        "PASS logout creator GET /api/me 401",
+        "PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched",
+        "PASS server-side account search and narrow-screen layout",
+        "PASS Chrome AX: 72 named controls/images, sampled text min 7.60:1",
+        "PASS logout admin GET /api/me 401",
+        "PASS ZIP order, timing, audit UI, 403 and logout 401"
+      ]
+    },
+    "composeStatic": "PASS"
+  },
+  {
+    "n": 4,
+    "revision": "a373e416a4618a4357121936c5fa15cc83a9b726",
+    "sources_sha256": "725633f62cad6d2b14c6ef0a691411e167a75016714b03c06c89f8012fa8a23b",
+    "sources": 89,
+    "unit": {
+      "entry": "本轮后端测试.cmd",
+      "exit": 0,
+      "finished": "2026-12-21T01:40:10+08:00",
+      "seconds": "38.323 s",
+      "wall": 41.03,
+      "tests": 73,
+      "reports": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "service": {
+        "classes": 9,
+        "lines": 295,
+        "total": 309,
+        "percent": 95.47
+      },
+      "core": {
+        "classes": 1,
+        "lines": 33,
+        "total": 35,
+        "percent": 94.29
+      },
+      "cases": "ec190cd655b668924652c03501f284db7fa0e5d1ea34ee9c1550aeef73ce355d",
+      "jar": "c4e3363c32ee01664dfdc0f31fcf3d1c7157fa0d1f64369d7320c339cb184e6e"
+    },
+    "browser": {
+      "entry": "复核版-浏览器和Godot联调.cmd",
+      "exit": 0,
+      "finished": "2026-12-21T01:41:13+08:00",
+      "seconds": "55.410 s",
+      "wall": 63.21,
+      "tests": 73,
+      "reports": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "service": {
+        "classes": 9,
+        "lines": 298,
+        "total": 309,
+        "percent": 96.44
+      },
+      "core": {
+        "classes": 1,
+        "lines": 33,
+        "total": 35,
+        "percent": 94.29
+      },
+      "cases": "ec190cd655b668924652c03501f284db7fa0e5d1ea34ee9c1550aeef73ce355d",
+      "jar": "7630346dc788c1d3c375bc4880e170df49555da27514165b7b1485862ae80eb0",
+      "chrome": [
+        "PASS Chrome AX: 5 named controls/images, sampled text min 9.53:1",
+        "PASS registration conflict explained before login",
+        "PASS browser login; both WebSocket connections open",
+        "PASS create project HTTP 201",
+        "PASS timing validation, Chinese commas, wraparound and keyboard seek",
+        "PASS RGB job preview with unchanged source",
+        "PASS Chrome AX: 53 named controls/images, sampled text min 7.60:1",
+        "PASS Chrome AX: 39 named controls/images, sampled text min 7.60:1",
+        "PASS live submission and approval without refresh; four-frame analysis",
+        "PASS reviewer GET /api/admin/audit 403",
+        "PASS logout reviewer GET /api/me 401",
+        "PASS logout creator GET /api/me 401",
+        "PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched",
+        "PASS server-side account search and narrow-screen layout",
+        "PASS Chrome AX: 72 named controls/images, sampled text min 7.60:1",
+        "PASS logout admin GET /api/me 401",
+        "PASS ZIP order, timing, audit UI, 403 and logout 401"
+      ]
+    },
+    "composeStatic": "PASS"
+  },
+  {
+    "n": 5,
+    "revision": "a373e416a4618a4357121936c5fa15cc83a9b726",
+    "sources_sha256": "725633f62cad6d2b14c6ef0a691411e167a75016714b03c06c89f8012fa8a23b",
+    "sources": 89,
+    "unit": {
+      "entry": "本轮后端测试.cmd",
+      "exit": 0,
+      "finished": "2026-12-21T01:41:55+08:00",
+      "seconds": "37.702 s",
+      "wall": 40.44,
+      "tests": 73,
+      "reports": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "service": {
+        "classes": 9,
+        "lines": 295,
+        "total": 309,
+        "percent": 95.47
+      },
+      "core": {
+        "classes": 1,
+        "lines": 33,
+        "total": 35,
+        "percent": 94.29
+      },
+      "cases": "ec190cd655b668924652c03501f284db7fa0e5d1ea34ee9c1550aeef73ce355d",
+      "jar": "9cb985cb650e1672024e4d0694415ce4ed17095237cf35fc7ceef9698702413f"
+    },
+    "browser": {
+      "entry": "复核版-浏览器和Godot联调.cmd",
+      "exit": 0,
+      "finished": "2026-12-21T01:42:58+08:00",
+      "seconds": "55.573 s",
+      "wall": 63.4,
+      "tests": 73,
+      "reports": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "service": {
+        "classes": 9,
+        "lines": 298,
+        "total": 309,
+        "percent": 96.44
+      },
+      "core": {
+        "classes": 1,
+        "lines": 33,
+        "total": 35,
+        "percent": 94.29
+      },
+      "cases": "ec190cd655b668924652c03501f284db7fa0e5d1ea34ee9c1550aeef73ce355d",
+      "jar": "4f05142effc3354305547ca41186e4f5acb186409f32904aee1f7efd5bf73fdb",
+      "chrome": [
+        "PASS Chrome AX: 5 named controls/images, sampled text min 9.53:1",
+        "PASS registration conflict explained before login",
+        "PASS browser login; both WebSocket connections open",
+        "PASS create project HTTP 201",
+        "PASS timing validation, Chinese commas, wraparound and keyboard seek",
+        "PASS RGB job preview with unchanged source",
+        "PASS Chrome AX: 53 named controls/images, sampled text min 7.60:1",
+        "PASS Chrome AX: 39 named controls/images, sampled text min 7.60:1",
+        "PASS live submission and approval without refresh; four-frame analysis",
+        "PASS reviewer GET /api/admin/audit 403",
+        "PASS logout reviewer GET /api/me 401",
+        "PASS logout creator GET /api/me 401",
+        "PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched",
+        "PASS server-side account search and narrow-screen layout",
+        "PASS Chrome AX: 72 named controls/images, sampled text min 7.60:1",
+        "PASS logout admin GET /api/me 401",
+        "PASS ZIP order, timing, audit UI, 403 and logout 401"
+      ]
+    },
+    "composeStatic": "PASS"
+  }
+]

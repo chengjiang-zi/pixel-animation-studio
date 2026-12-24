@@ -1,0 +1,42 @@
+roundUnit 9 Service classes 290/304 = 95.39%
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.000 s -- in cn.pixelstudio.AnimationPageTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.426 s -- in cn.pixelstudio.AuditTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.486 s -- in cn.pixelstudio.BusinessTimeTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.087 s -- in cn.pixelstudio.DatabaseSeedTest
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 16.87 s -- in cn.pixelstudio.FoundationTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.977 s -- in cn.pixelstudio.LiveHubTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.484 s -- in cn.pixelstudio.ReviewWorkflowTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.427 s -- in cn.pixelstudio.TimingTest
+[INFO] Tests run: 55, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  49.804 s
+[INFO] Finished at: 2026-12-20T22:53:25+08:00
+checkChrome 9 Service classes 293/304 = 96.38%
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.351 s -- in cn.pixelstudio.AnimationPageTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.578 s -- in cn.pixelstudio.AuditTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.438 s -- in cn.pixelstudio.BusinessTimeTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.117 s -- in cn.pixelstudio.DatabaseSeedTest
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 31.50 s -- in cn.pixelstudio.FoundationTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.045 s -- in cn.pixelstudio.LiveHubTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.458 s -- in cn.pixelstudio.ReviewWorkflowTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.398 s -- in cn.pixelstudio.TimingTest
+[INFO] Tests run: 55, Failures: 0, Errors: 0, Skipped: 0
+[INFO] All coverage checks have been met.
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:02 min
+[INFO] Finished at: 2026-12-20T22:56:38+08:00
+PASS Chrome AX: 4 named controls/images, sampled text min 9.53:1
+PASS browser login; both WebSocket connections open
+PASS Chrome AX: 40 named controls/images, sampled text min 7.60:1
+PASS Chrome AX: 22 named controls/images, sampled text min 7.60:1
+PASS live submission and approval without refresh; four-frame analysis
+Godot Engine v4.6.1.stable.mono.official.14d19694e - https://godotengine.org
+
+
+
+PASS Godot SpriteFrames reload: 4 frames / 400 ms / lossless payloads matched
+
+
+PASS Chrome AX: 388 named controls/images, sampled text min 7.60:1
+PASS ZIP order, timing, audit UI, 403 and logout 401
